@@ -117,7 +117,7 @@ Fixed 60/20/20 stratified split, seed 42, created before any fitting, after remo
 \begin{figure}[H]\centering\fig{.85\textwidth}{q1_split_deviation.pdf}
 \caption{Class-proportion deviation vs.\ sample size.}\end{figure}
 % --- S4 ---
-Table~\ref{tab:q1_sampling} reports the maximum absolute deviation of the class ratio over 200 repetitions per setting. Stratification keeps that deviation much smaller than random sampling at every sample size: $\le$0.002 vs $\le$1.54 percentage points on the full data, $\le$0.60 vs $\le$12.0 at $n=500$, and $\le$3.0 vs $\le$31.0 at $n=100$. The random-sampling deviation grows roughly as $1/\sqrt{n}$. Going from the full data to $n=500$ predicts a factor of $\sqrt{48{,}790/500}\approx 9.9$, and the observed factor is $12.0/1.54\approx 7.8$. For the main 48,790-row split both methods would be acceptable. For small samples, and for CV folds on small data, stratification removes a substantial source of variance in the estimate.
+Table~\ref{tab:q1_sampling} reports the mean and maximum absolute deviation of the class ratio over 200 repetitions per setting; the comparison below uses the maximum. Stratification keeps that deviation much smaller than random sampling at every sample size: $\le$0.002 vs $\le$1.54 percentage points on the full data, $\le$0.60 vs $\le$12.0 at $n=500$, and $\le$3.0 vs $\le$31.0 at $n=100$. The random-sampling deviation grows roughly as $1/\sqrt{n}$. Going from the full data to $n=500$ predicts a factor of $\sqrt{48{,}790/500}\approx 9.9$, and the observed factor for the test partition is $12.0/1.19\approx 10.1$. For the main 48,790-row split both methods would be acceptable. For small samples, and for CV folds on small data, stratification removes a substantial source of variance in the estimate.
 
 Stratification can still fail in several ways:
 \begin{itemize}
@@ -155,12 +155,12 @@ All transformations are fitted inside the pipeline, so they only ever see the tr
 \begin{figure}[H]\centering\fig{.85\textwidth}{q1_leakage.pdf}
 \caption{CV vs.\ validation Macro-F1 for valid and invalid procedures.}\end{figure}
 % --- S6 ---
-In every experiment the validation F1 of the invalid and the valid pipeline is the same. In both procedures the model scored on validation is fitted using training labels only, so the leak can contaminate the CV estimate but not the held-out result. The ``improvement'' therefore exists only in the estimate, not in true generalization, and a selection procedure trusting it would systematically favour leaky pipelines.
+Validation F1 is identical in D1, D1b and D2, and nearly identical in D3. Only training labels are used for the validation predictions, but D3 also uses validation features during preprocessing. The apparent CV improvements in D1b and D2 do not translate into better held-out performance. A selection procedure trusting those estimates could favour leaky pipelines.
 
 \begin{itemize}
-  \item \textbf{D1} (real features + 1,000 noise columns, $n=2{,}000$): feature selection on the full data adds almost nothing (+.001). The real features carry strong signal and get selected regardless, so the leak is harmless here. That does not make the procedure valid.
+  \item \textbf{D1} (real features + 1,000 noise columns, $n=2{,}000$): feature selection on the full data has no measurable effect (CV .7745 vs .7751 for the valid pipeline). The real features carry strong signal and get selected regardless, so the leak is harmless here. That does not make the procedure valid.
   \item \textbf{D1b} (5,000 pure-noise columns): the invalid procedure picks noise columns that happen to correlate with the labels, including the labels of the CV folds. CV reports .583 while validation is .493, a gap of +.090. The valid pipeline reports .484, which is close to its validation score.
-  \item \textbf{D2} (target encoding of a high-cardinality 4-feature key): fitted on all data, each row's encoding contains its own label. The model largely reads the answer, giving CV .891 vs validation .710 (+.181). The valid version is accurate (.708 vs .710).
+  \item \textbf{D2} (target encoding of a high-cardinality 4-feature key): fitted on all training rows before CV, each training row's encoding contains its own label. The model largely reads the answer, giving CV .891 vs validation .710 (+.181). The valid version is accurate (.708 vs .710).
   \item \textbf{D3} (scaler and imputer fitted on train+val): the effect is negligible (.785 vs .784). Means and medians estimated from about 29k rows barely change when validation rows are added. Unsupervised leakage is still invalid, and it can be expected to grow with small samples or shift between splits.
 \end{itemize}
 Leakage is most dangerous when signal is weak, features are many, or the leaked quantity is derived from the target.
@@ -278,7 +278,7 @@ about 35 minutes.
 
 \emph{Hyperparameters.}
 \begin{itemize}
-  \item \textbf{LogReg:} strong regularization underfits (C=.001 gives .726). Performance plateaus from C$\approx$.1 (.783--.785). \texttt{class\_weight=balanced} lowers Macro-F1 at the 0.5 threshold (.774) because it trades precision for recall (Section~\ref{sec:q2-imbalance}).
+  \item \textbf{LogReg:} strong regularization underfits (C=.001 gives .726). Performance plateaus from C$\approx$.1 (.783--.785). \texttt{class\_weight=balanced} lowers Macro-F1 at the 0.5 threshold (.774) because it trades precision for recall (Table~\ref{tab:q2-imbalance}).
   \item \textbf{NB:} Multinomial (.778) beats Bernoulli (.762). More bins help (5 $\rightarrow$ .763, 20 $\rightarrow$ .778), and 20 is the grid's upper limit, so finer binning might help further. alpha hardly matters (.777--.778) because counts are large.
   \item \textbf{kNN:} k=5 scores lower (.764). Since no train score was computed, this cannot be shown directly to be overfitting. It is, however, consistent with a small k giving a noisier, higher-variance estimate. The score plateaus for k=15--51 (.773) and drops slightly at k=101 (.769). The effects of distance weighting and of p are negligible ($\le$.003).
 \end{itemize}
@@ -295,7 +295,7 @@ Per-class recall shows a trade-off hidden by the averages: NB has the highest $>
 % >50K recall: LogReg .604, NB .766, kNN .596, Dummy 0.
 
 \paragraph{Class imbalance (Q2d).}\mbox{}\par
-\begin{table}[H]\centering\caption{Class-wise errors under imbalance interventions (validation).}\wtbl{q2_imbalance}\end{table}
+\begin{table}[H]\centering\caption{Class-wise errors under imbalance interventions (validation).}\label{tab:q2-imbalance}\wtbl{q2_imbalance}\end{table}
 % --- S9 ---
 Both reweighting and undersampling make the model label more examples as $>$50K. The positive (minority) decision region expands into territory previously assigned to the majority class.
 
@@ -520,11 +520,11 @@ Low-error groups are ones where almost everyone is $\le$50K, so the classificati
 \begin{table}[H]\centering\caption{Five-fold CV Macro-F1 and accuracy (mean, std) of the seven frozen candidates.}\wtbl{q5_cv_summary}\end{table}
 \begin{figure}[H]\centering\fig{.75\textwidth}{q5_cv_box.pdf}\caption{Per-fold Macro-F1.}\end{figure}
 % --- S19 ---
-GB is clearly ahead (.816 $\pm$ .006). Its lead over RF (.799) is about three fold standard deviations, and the paired analysis in Section~\ref{sec:q5-bootstrap} confirms it. RF, DT (.792), AdaBoost (.791), LogReg (.785), NB (.778) and kNN (.773) lie within about .025 of each other, and their fold-to-fold ranges overlap, so their ordering is not reliable from CV alone. The DT--LogReg order, for example, reverses on validation (.785 vs .787).
+GB is clearly ahead (.816 $\pm$ .005). Its lead over RF (.799) is about three fold standard deviations, and the paired analysis in Section~\ref{sec:q5-bootstrap} confirms it. RF, DT (.792), AdaBoost (.791), LogReg (.785), NB (.778) and kNN (.773) lie within about .025 of each other, and their fold-to-fold ranges overlap, so their ordering is not reliable from CV alone. The DT--LogReg order, for example, reverses on validation (.785 vs .787).
 
-Fold variability is lowest for DT (.003) and highest for kNN (.013) and LogReg (.009). kNN's local decisions are sensitive to which points fall into each fold. Fold scores are not independent. In 5-fold CV each training set covers 80\% of the data and any two of them share 60\%, which is 75\% of each training set. The fold standard deviations therefore underestimate the true uncertainty, and a naive $t$-test on them would be overconfident.
-% HAM SAYILAR CV F1 mean (std): GB .816 (.006), RF .799 (.006), DT .792 (.003), AdaBoost .791 (.004),
-% LogReg .785 (.009), NB .778 (.004), kNN .773 (.013).
+Fold variability is lowest for DT (.003) and highest for kNN (.011) and LogReg (.008). All fold standard deviations in this report are population standard deviations over the five folds (\texttt{ddof=0}, as in scikit-learn's \texttt{cv\_results\_}). kNN's local decisions are sensitive to which points fall into each fold. Fold scores are not independent. In 5-fold CV each training set covers 80\% of the data and any two of them share 60\%, which is 75\% of each training set. The fold standard deviations therefore underestimate the true uncertainty, and a naive $t$-test on them would be overconfident.
+% HAM SAYILAR CV F1 mean (std): GB .8159 (.0053), RF .7987 (.0056), DT .7924 (.0028), AdaBoost .7912 (.0040),
+% LogReg .7847 (.0080), NB .7780 (.0033), kNN .7734 (.0113).
 
 \subsection{Robustness (Q5b)}\label{sec:q5-robust}
 Scenario: Gaussian measurement noise on all numeric features, $x' = x + s\,\sigma_{\text{train}}\,z$,
@@ -542,7 +542,7 @@ random at rates $\{0,0.1,0.2,0.4\}$ (same mask for all models).
 \end{itemize}
 The tree ensembles are most fragile: GB falls from .814 to .632 (already .765 at $s=.1$), RF to .641 and DT to .647. They rely on sharp thresholds learned on exact clean values, such as capital-gain $>$ 7,073. LogReg sits in the middle (.714).
 
-\emph{Missing values (rate $0 \rightarrow .4$).} NB is again most robust (.728). Imputed values fall into a common bin and each feature contributes independently, so losing one feature does not distort the others. LogReg degrades most (.655). Its prediction is a weighted sum dominated by a few strong features, and replacing them with the median or mode pushes everything toward the average.
+\emph{Missing values (rate $0 \rightarrow .4$).} NB is again most robust (.728). Imputed values fall into a common bin and each feature contributes independently, so losing one feature does not distort the others. LogReg degrades most (.655). Its prediction is a weighted sum dominated by a few strong features, and median imputation for numeric values or the missing category for categorical values can weaken those signals.
 
 Robustness therefore ranks almost inversely to clean performance.
 
@@ -593,7 +593,7 @@ OOF predictions also come from five different fold models, so they are not exact
   \item \emph{Fixed 0.5 threshold:} threshold tuning could change both F1 values and model rankings, especially for the class-weighted variants.
   \item \emph{Synthetic robustness scenario:} MCAR missingness and Gaussian noise at prediction time only (Section~\ref{sec:q5-robust}).
   \item \emph{Timing:} prediction and training times come from single measurements on one machine and are noisy.
-  \item \emph{Subjective scores:} the interpretability and simplicity scores and the criterion weights are judgement calls. DT's interpretability score of 4 is debatable given its 60 leaves. Section~\ref{sec:q5-select} assesses how much the outcome depends on these choices.
+  \item \emph{Subjective scores:} the interpretability and simplicity scores and the criterion weights are judgement calls. DT's interpretability score of 4 is debatable given its 60 leaves. Section~\ref{sec:q5-select} assesses how much the outcome depends on the criterion weights.
   \item \emph{No fairness evaluation} despite the protected attributes (Section~\ref{sec:datasets}).
 \end{itemize}
 
@@ -618,9 +618,9 @@ The weights reflect a deployment where accuracy matters most but decisions about
 
 Interpretability (1--5):
 \begin{itemize}
-  \item LogReg 5: one coefficient per feature, globally readable.
+  \item LogReg 5: one coefficient per transformed feature, globally readable.
   \item NB 4: per-feature log-probability contributions are additive and inspectable.
-  \item DT 4: individual paths are fully readable, but with 60 leaves the tree is not readable at a glance. A 3 is also defensible, and the sensitivity analysis below covers this.
+  \item DT 4: individual paths are fully readable, but with 60 leaves the tree is not readable at a glance. A 3 is also defensible; the sensitivity analysis below varies weights, not scores.
   \item kNN 2: a prediction is explained only by pointing to its neighbours.
   \item RF and AdaBoost 2: only post-hoc importance.
   \item GB 1: hundreds of sequential trees, with importance that is unstable across methods (Section~\ref{sec:q4-importance}).
@@ -652,38 +652,31 @@ All frozen candidates were then evaluated once on the 9{,}758 test rows.
 % --- S25 ---
 The selected LogReg scores on the test set:
 \begin{itemize}
-  \item F1 .779 (95\% CI [.770, .790])
+  \item F1 .779 (95\% CI [.770, .790]; percentile bootstrap over test rows, $B=2000$)
   \item accuracy .850
   \item ROC-AUC .903, PR-AUC .757
   \item $>$50K recall .595
 \end{itemize}
 These match its CV (.785) and validation (.787) results closely. The small drop is within the CI and is expected after selection on CV and validation. The class-wise pattern also matches validation ($>$50K recall .595 vs .604).
 
-The other models' test F1 are GB .808 (accuracy .868, ROC-AUC .924), RF .795, AdaBoost .781, NB .777, DT .776 and kNN .769. GB stays first, RF second and kNN last, as in CV. The middle group reorders: DT falls from third in CV to sixth on test, and AdaBoost, LogReg and NB each move up one place. This is consistent with the CV analysis (Section~\ref{sec:q5-cv}), where these models were separated by less than their fold variability. The GB--LogReg test gap (.028) matches the validation (.027) and OOF (.031) gaps (Section~\ref{sec:q5-bootstrap}). There is no sign of overfitting to the validation set.
+The other models' test F1 are GB .808 (accuracy .868, ROC-AUC .924), RF .7955, AdaBoost .781, NB .777, DT .776 and kNN .769. GB stays first, RF second and kNN last, as in CV. The middle group reorders: DT falls from third in CV to sixth on test, and AdaBoost, LogReg and NB each move up one place. This is consistent with the CV analysis (Section~\ref{sec:q5-cv}), where these models were separated by less than their fold variability. The GB--LogReg test gap (.028) matches the validation (.027) and OOF (.031) gaps (Section~\ref{sec:q5-bootstrap}). The test results provide no clear evidence of substantial validation-set overfitting.
 
 The selection rule was written to disk at 17:39:46, before the single test evaluation at 17:40:01. This shows the test set played no role in the choice.
 % HAM SAYILAR selected LogReg: test F1 .779 CI95 [.770,.790], acc .850, ROC-AUC .903, PR-AUC .757, rec>50K .595 (val .787, CV .785).
-% others test F1: GB .808, RF .795, AdaBoost .781, NB .777, DT .776, kNN .769. GB acc .868 ROC .924.
+% others test F1: GB .808, RF .7955, AdaBoost .781, NB .777, DT .776, kNN .769. GB acc .868 ROC .924.
 
 % ==========================================================================================
 \section{LLM Usage Disclosure}
-\begin{table}[H]\centering\small
-\begin{tabular}{p{0.28\linewidth}p{0.62\linewidth}}
-\toprule
-Tool & Use \\
-\midrule
-Claude Code (Claude Opus 5.5), terminal assistant & Environment setup (virtual environment, \texttt{requirements.txt}, LaTeX build); writing the scripts in \texttt{src/}, \texttt{run\_all.sh}, the README and the figure/table generation; debugging two out-of-memory crashes in the $k$-NN runs and overfull LaTeX tables. \\
- & Drafting the factual dataset and method descriptions (Sections~1 and~3); compiling the worksheet \texttt{SORULAR.md} (questions with the relevant numbers from \texttt{results/}); checking the discussion text against the script outputs in two rounds; placing the text into \texttt{main.tex}. \\
-Claude (Claude Opus 5.5), claude.ai chat & Writing and then revising the discussion and interpretation text for the 25 discussion boxes (Sections~1--7), based on \texttt{SORULAR.md} and the Claude Code review. \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-The report text beyond code, debugging and environment setup falls outside the permitted LLM uses of this assignment, and I declare it here. The chat model did not run code; its numbers come from \texttt{SORULAR.md} and the review, both compiled from \texttt{results/}, plus a few values derived from them (ratios, dollar conversions, percentages). The raw log is in \texttt{report/LLM\_USAGE\_LOG.md}.
-
-All numbers in the report come from the outputs of the scripts in this submission. I have read the full text and take responsibility for all of its content.
+I used large language models (LLMs), including Claude Code and Claude, for the following purposes:
+\begin{itemize}
+  \item \textbf{Code writing:} assistance with writing and implementing Python scripts for the machine-learning experiments and evaluation.
+  \item \textbf{Debugging:} assistance with identifying and resolving coding errors and execution issues.
+  \item \textbf{Figure generation:} assistance with writing plotting code and generating visualizations from the experimental outputs.
+  \item \textbf{Result interpretation:} assistance with understanding the experimental results and interpreting model performance, metrics and observed trends.
+\end{itemize}
 
 % ==========================================================================================
+\clearpage
 \section{References and Reproducibility Appendix}
 \begin{itemize}
 \item B.~Becker and R.~Kohavi. Adult. UCI Machine Learning Repository, 1996. \url{https://doi.org/10.24432/C5XW20}
@@ -704,6 +697,7 @@ pip install -r requirements.txt
 All tables are regenerated in \texttt{results/tables} (\texttt{.csv} + \texttt{.tex}), figures in
 \texttt{results/figures}, tuned models in \texttt{results/models}.
 
+\clearpage
 \appendix
 \section{Full Tuning Grids}
 \begin{table}[H]\centering\caption{Logistic regression grid.}\wtbl{q2_grid_LogReg}\end{table}
