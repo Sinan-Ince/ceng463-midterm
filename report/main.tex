@@ -686,11 +686,30 @@ inserts the generated tables and figures.
 workers exhausted 15\,GB RAM); fixed by limiting parallel workers and disabling train-fold scoring
 for $k$-NN; a second out-of-memory error in the Q5 cross-validation (five parallel $k$-NN folds) was fixed by running the $k$-NN folds serially with a smaller distance-chunk size; fixing LaTeX overfull tables.
 \end{itemize}
+In addition to environment setup, coding and debugging, Claude Code was used for the following tasks. These go beyond code and must be declared:
+\begin{itemize}
+  \item \textbf{Factual report text.} Claude Code drafted the dataset descriptions and the method summaries for Q1--Q5 in Sections~1 and~3.
+  \item \textbf{Data worksheet.} Claude Code compiled \texttt{SORULAR.md}. For each discussion box, it collected the relevant numbers from the script outputs in \texttt{results/}.
+  \item \textbf{Checking the discussion text.} Claude Code compared the discussion text (see the next paragraph) with the script outputs in two review rounds. It pointed out factual errors, unsupported claims and missing evidence, supplied additional figures from \texttt{results/} for the corrections, and then verified the numbers in the revised text.
+  \item \textbf{Typesetting.} Claude Code placed the discussion text into \texttt{main.tex} and mapped the cross-reference labels.
+\end{itemize}
+
 \textbf{Representative prompts} (translated from Turkish): ``we were doing the ML homework and the code
 you ran closed my applications'', ``read the downloaded PDF and the instructions again and collect
 the information needed to write the report'', ``run Q5'', ``compile the LaTeX''.
 
-\todo{BU PARAGRAF ARTIK DOĞRU DEĞİL, KENDİN YAZ: Rapordaki yorum ve tartışma metinleri (Bölüm 1--7) bir LLM ile yazıldı/düzeltildi. Hangi aracı (ad, model), hangi bölümler için ve hangi promptlarla kullandığını dürüstçe beyan et. Sayıların script çıktılarından geldiğini ve tüm içeriğin sorumluluğunu aldığını belirt.}
+\paragraph{LLM-written discussion text.}
+The discussion and interpretation text in Sections~1--7, i.e.\ the answers to the 25 discussion boxes (all except this disclosure), was written by an LLM: Claude (model Claude Opus 5.5), used through the claude.ai chat interface, separately from Claude Code. This use falls outside the permitted uses of LLMs in this assignment (code, debugging and environment setup only). I declare it here in full.
+
+\emph{How it was used.} I gave the chat model the worksheet \texttt{SORULAR.md}, which contains each question together with the relevant numbers, and asked it to answer all questions. It wrote all 25 answers in English. I then gave it Claude Code's review of those answers, and it rewrote them accordingly: it corrected the factual errors, softened unsupported claims into hypotheses, added the extra figures from the review, and replaced worksheet references with \LaTeX{} cross-references. The final text in the report is the model's revised version.
+\todo{Metni sonradan kendin değiştirdiysen önceki cümlenin sonuna ekle: ``with the following changes of my own: \ldots''. Değiştirmediysen bu kutuyu sil.}
+
+\emph{Derived numbers.} The chat model did not run any code or see the raw outputs. Every number it uses comes from \texttt{SORULAR.md} or from Claude Code's review, both of which were compiled from \texttt{results/}. A few values were derived from those numbers by the models: ratios such as $\approx$280$\times$ and 9.9 vs 7.8, dollar conversions, and leaf purities and percentages.
+
+\emph{My contribution.}
+\todo{Sadece gerçekten yaptıklarını yaz (örnek: deneylerin tasarımı ve çalıştırılmasında verdiğin kararlar, metni okuyup sonuçlarla karşılaştırman, hangi düzeltmelerin uygulanacağına karar vermen). Yapmadığın bir katkıyı yazma.}
+
+\emph{Responsibility.} All numbers in the report come from the outputs of the scripts in this submission. I have read the full text and take responsibility for all of its content, including the parts written by LLMs.
 
 \section{References and Reproducibility Appendix}
 \begin{itemize}
