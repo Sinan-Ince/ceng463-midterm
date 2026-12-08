@@ -1,0 +1,15 @@
+{
+  "os": "Linux-7.2.14-arch1-1-x86_64-with-glibc2.44",
+  "python": "3.14.9",
+  "cpu": "AMD Ryzen 7 6800HS with Radeon Graphics",
+  "logical_cores": 16,
+  "ram_gb": 14.9,
+  "numpy": "2.5.5",
+  "pandas": "3.1.2",
+  "scipy": "1.18.1",
+  "scikit-learn": "1.9.1",
+  "matplotlib": "3.11.2",
+  "gpu_used": false,
+  "random_seed": 42,
+  "parallelism": "GridSearchCV n_jobs<=6 for heavy models (kNN 4) to stay within RAM"
+}

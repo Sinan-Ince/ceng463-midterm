@@ -1,0 +1,13 @@
+\begin{tabular}{lrrrrrrrrr}
+\toprule
+model & selected & test\_accuracy & test\_f1\_macro & test\_recall\_<=50K & test\_recall\_>50K & test\_roc\_auc & test\_pr\_auc & val\_f1\_macro & cv\_f1\_mean \\
+\midrule
+LogReg & True & 0.8498 & 0.7794 & 0.9299 & 0.5950 & 0.9027 & 0.7571 & 0.7866 & 0.7847 \\
+NaiveBayes & False & 0.8211 & 0.7770 & 0.8320 & 0.7864 & 0.8975 & 0.7319 & 0.7726 & 0.7780 \\
+kNN & False & 0.8394 & 0.7691 & 0.9146 & 0.6006 & 0.8872 & 0.7062 & 0.7703 & 0.7734 \\
+DecisionTree & False & 0.8524 & 0.7761 & 0.9442 & 0.5608 & 0.8991 & 0.7462 & 0.7848 & 0.7924 \\
+RandomForest & False & 0.8605 & 0.7955 & 0.9364 & 0.6194 & 0.9096 & 0.7923 & 0.7997 & 0.7987 \\
+AdaBoost & False & 0.8537 & 0.7809 & 0.9399 & 0.5796 & 0.9112 & 0.7867 & 0.7921 & 0.7912 \\
+GradientBoosting & False & 0.8683 & 0.8077 & 0.9398 & 0.6413 & 0.9245 & 0.8123 & 0.8135 & 0.8159 \\
+\bottomrule
+\end{tabular}

@@ -1,0 +1,14 @@
+\begin{tabular}{llrrrrrr}
+\toprule
+model & variant & accuracy & f1\_macro & recall\_<=50K & recall\_>50K & FP & FN \\
+\midrule
+LogReg & as tuned & 0.8549 & 0.7866 & 0.9338 & 0.6040 & 491 & 925 \\
+LogReg & class\_weight=balanced & 0.8107 & 0.7726 & 0.8021 & 0.8382 & 1469 & 378 \\
+LogReg & undersampled train (1:1) & 0.8105 & 0.7719 & 0.8034 & 0.8330 & 1459 & 390 \\
+NaiveBayes & as tuned & 0.8191 & 0.7726 & 0.8359 & 0.7658 & 1218 & 547 \\
+NaiveBayes & undersampled train (1:1) & 0.7916 & 0.7570 & 0.7684 & 0.8652 & 1719 & 315 \\
+kNN & as tuned & 0.8413 & 0.7703 & 0.9184 & 0.5963 & 606 & 943 \\
+kNN & undersampled train (1:1) & 0.7788 & 0.7422 & 0.7599 & 0.8390 & 1782 & 376 \\
+Dummy & most frequent & 0.7606 & 0.4320 & 1.0000 & 0.0000 & 0 & 2336 \\
+\bottomrule
+\end{tabular}

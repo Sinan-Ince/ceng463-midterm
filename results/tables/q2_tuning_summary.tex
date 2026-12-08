@@ -1,0 +1,11 @@
+\begin{tabular}{llrrrr}
+\toprule
+model & best\_params & cv\_f1\_macro & cv\_f1\_std & n\_configs & search\_time\_s \\
+\midrule
+LogReg & \{'clf\_\_C': 10, 'clf\_\_class\_weight': None\} & 0.7847 & 0.0080 & 12 & 7.2418 \\
+NaiveBayes & \{'clf': 'MultinomialNB', 'clf\_\_alpha': 1.0, 'prep\_\_num\_\_bin\_\_n\_bins': 20\} & 0.7780 & 0.0033 & 24 & 7.0459 \\
+kNN & \{'clf\_\_n\_neighbors': 15, 'clf\_\_p': 2, 'clf\_\_weights': 'uniform'\} & 0.7734 & 0.0113 & 20 & 165.3470 \\
+GaussianNB (scaled+one-hot, representation control) & \{\} & 0.5981 & 0.0099 & 1 & NaN \\
+Dummy (most frequent) & \{\} & 0.4320 & 0.0000 & 1 & NaN \\
+\bottomrule
+\end{tabular}

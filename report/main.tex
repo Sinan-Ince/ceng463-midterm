@@ -1,0 +1,415 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{amsmath}
+\usepackage{caption}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black,citecolor=blue!50!black]{hyperref}
+
+\graphicspath{{../results/figures/}}
+\newcommand{\missing}[1]{\fbox{\texttt{\detokenize{#1}} not generated yet}}
+\newcommand{\tbl}[1]{\IfFileExists{../results/tables/#1.tex}{\input{../results/tables/#1.tex}}{\missing{#1}}}
+% wide table scaled to text width
+\newcommand{\wtbl}[1]{\IfFileExists{../results/tables/#1.tex}{\resizebox{\textwidth}{!}{\input{../results/tables/#1.tex}}}{\missing{#1}}}
+% figure that may not exist yet
+\newcommand{\fig}[2]{\IfFileExists{../results/figures/#2}{\includegraphics[width=#1]{#2}}{\missing{#2}}}
+% ------------------------------------------------------------------------------------------
+% \todo{...}: places where the STUDENT must write the interpretation (exam rule: no LLM text).
+% Delete every \todo before submission:  grep -n "todo{" main.tex  must return nothing.
+\newcommand{\todo}[1]{\par\noindent\fcolorbox{red}{red!5}{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\small\textbf{[SİNAN:]} #1}}\par}
+
+\title{CENG 463 -- Machine Learning\\Take-Home Midterm Examination Report}
+\author{Sinan İnce \quad Student ID: 290201018\\İzmir Institute of Technology}
+\date{December 8, 2026}
+
+\begin{document}
+\maketitle
+
+\noindent\textbf{Code repository:} \url{https://github.com/USERNAME/ceng463-midterm}
+\todo{GitHub reposunu oluştur, linki buraya yaz (public veya hocaya erişim verilmiş).}
+
+\tableofcontents
+\newpage
+
+% ==========================================================================================
+\section{Introduction, Research Questions and Datasets}
+\todo{Çalışmanın amacı ve 5 sorunun birbirine nasıl bağlandığı (Q1--Q2--Q4--Q5 aynı sınıflandırma görevi ve sabit bölme, Q3 ayrı regresyon görevi). Araştırma sorularını kendi cümlelerinle 3--5 madde olarak yaz.}
+
+\paragraph{Classification dataset.} UCI Adult (Census Income), OpenML id 1590, extracted from the
+1994 US Census database. Each row is one adult; the binary target \texttt{class} states whether
+annual income exceeds USD 50{,}000. There are 48{,}842 rows, 6 numeric predictors (\texttt{age},
+\texttt{fnlwgt}, \texttt{education-num}, \texttt{capital-gain}, \texttt{capital-loss},
+\texttt{hours-per-week}) and 8 categorical predictors (\texttt{workclass}, \texttt{education},
+\texttt{marital-status}, \texttt{occupation}, \texttt{relationship}, \texttt{race}, \texttt{sex},
+\texttt{native-country}). Class distribution: 37{,}155 $\le$50K (76.1\%) and 11{,}687 $>$50K (23.9\%).
+Missing values occur only in \texttt{workclass} (2{,}799; 5.7\%), \texttt{occupation} (2{,}809; 5.8\%)
+and \texttt{native-country} (857; 1.8\%).
+\paragraph{Regression dataset.} California Housing (scikit-learn), derived from the 1990 US Census:
+20{,}640 block groups, 8 numeric predictors (\texttt{MedInc}, \texttt{HouseAge}, \texttt{AveRooms},
+\texttt{AveBedrms}, \texttt{Population}, \texttt{AveOccup}, \texttt{Latitude}, \texttt{Longitude}),
+no missing values, no duplicate rows. The continuous target \texttt{MedHouseVal} is the median house
+value of the block group in units of USD 100{,}000; 965 rows sit at the upper cap 5.00001.
+\todo{Bu veri setlerini neden seçtiğini ve olası etik/temsil sorunlarını kendin yaz.}
+
+% ==========================================================================================
+\section{Data Audit, Preprocessing and Leakage Controls (Q1)}
+
+\subsection{Dataset audit (Q1a, Q1e)}
+\begin{table}[H]\centering\caption{Adult dataset audit (missing values, cardinality, ranges, anomalies).}
+\label{tab:q1audit}\wtbl{q1_audit}\end{table}
+Summary counts (from \texttt{q1\_summary.json}): 52 exact duplicate rows, 5 duplicate feature vectors
+with conflicting labels, 244 rows with \texttt{capital-gain}$=99999$, 137 rows with
+\texttt{hours-per-week}$=99$, 55 rows with \texttt{age}$=90$; \texttt{education} and
+\texttt{education-num} are one-to-one.
+\begin{table}[H]\centering\caption{Positive-class rate by sex (potentially sensitive predictor).}
+\tbl{q1_posrate_sex}\end{table}
+\todo{Eksik değerler, duplikatlar, anormal değerler ve sorunlu prediktörler hakkında yorumun. Diğer posrate tabloları: q1\_posrate\_race, q1\_posrate\_relationship, q1\_posrate\_marital-status.}
+% HAM SAYILAR: missing: workclass 2799 (5.7%), occupation 2809 (5.8%), native-country 857 (1.8%).
+% duplicates: 52 exact, 5 conflicting-label feature vectors. capital-gain: 91.7% zero, 244x 99999.
+% capital-loss 95.3% zero. hours-per-week: 137x 99. age max 90 (55 rows). fnlwgt 28,523 unique values.
+% education <-> education-num one-to-one. pos rate: Male .304 / Female .109; Husband .449, Wife .469,
+% Own-child .015; Married-civ-spouse .446, Never-married .045; White .254, Black .121.
+
+\subsection{Partitioning: stratified vs.\ random sampling (Q1b)}
+Fixed 60/20/20 stratified split, seed 42, created before any fitting, after removing exact duplicates:
+\textbf{train 29{,}274 / validation 9{,}758 / test 9{,}758}.
+\begin{table}[H]\centering\caption{Class-proportion deviation (percentage points) of each partition from the full data, stratified vs.\ random, for different sample sizes.}
+\tbl{q1_split_deviation}\end{table}
+\begin{figure}[H]\centering\fig{.85\textwidth}{q1_split_deviation.pdf}
+\caption{Class-proportion deviation vs.\ sample size.}\end{figure}
+\todo{Sonuç ne gösteriyor? Stratified ve random sampling ne zaman başarısız olabilir?}
+% HAM SAYILAR (max abs dev, pp): full n: strat <=0.002, random <=1.54 (val).
+% n=500: strat <=0.60, random <=12.0 (test). n=100: strat <=3.0, random <=31.0 (test).
+
+\subsection{Leakage-safe preprocessing pipeline (Q1c)}
+All transformations are steps of a scikit-learn \texttt{Pipeline}/\texttt{ColumnTransformer} and are
+therefore fitted only on the training split or on the training folds inside cross-validation.
+\begin{table}[H]\centering\caption{Preprocessing per model family.}
+\small\begin{tabular}{p{3.6cm}p{5cm}p{6.2cm}}\toprule
+Model family & Numeric features & Categorical features\\\midrule
+LogReg, k-NN & median imputation + standardisation & 'missing' imputation + one-hot (min freq.\ 10, unknown ignored)\\
+Naive Bayes (Multinomial/Bernoulli) & median imputation + quantile binning + one-hot & as above\\
+Trees, RF, AdaBoost, GB & median imputation (no scaling) & as above\\\bottomrule
+\end{tabular}\end{table}
+\todo{Her model ailesi için hangi dönüşümün neden gerekli/gereksiz olduğunu açıkla.}
+
+\subsection{Controlled leakage demonstration (Q1d)}
+\begin{table}[H]\centering\caption{Valid vs.\ deliberately \textbf{INVALID} procedures. INVALID rows are for demonstration only.}
+\wtbl{q1_leakage}\end{table}
+\begin{figure}[H]\centering\fig{.85\textwidth}{q1_leakage.pdf}
+\caption{CV vs.\ validation Macro-F1 for valid and invalid procedures.}\end{figure}
+\todo{Her deney (D1, D1b, D2, D3) için geçersiz prosedürün etkisini tabloya dayanarak açıkla (cv\_minus\_val\_f1 sütunu). Görünen iyileşme neden güvenilmez?}
+% HAM SAYILAR (CV F1 -> val F1, gap): D1 invalid .774->.773 (+.001) vs valid .775 (+.002).
+% D1b invalid .583->.493 (+.090) vs valid .484 (-.009)  [pure noise: invalid CV looks above chance].
+% D2 invalid .891->.710 (+.181) vs valid .708 (-.001). D3 invalid .785 vs valid .784 (~0).
+
+\subsection{Experimental protocol and failure modes (Q1e)}
+\begin{figure}[H]\centering\fig{\textwidth}{q1_protocol.pdf}
+\caption{Experimental protocol.}\end{figure}
+\todo{Kod hatasız çalışsa bile sonuçları geçersiz kılabilecek en az 3 hata modunu kendin belirle ve açıkla.}
+
+% ==========================================================================================
+\section{Methods and Experimental Design (Q1--Q5)}
+\paragraph{Q1.} Audit of missingness, duplicates (exact and conflicting-label), anomalous values and
+category frequencies; comparison of stratified vs.\ ordinary random 60/20/20 splitting at sample sizes
+48{,}790, 500 and 100 (200 repeated splits each), measured as absolute deviation of the positive-class share
+from the full data in percentage points. Four leakage experiments, each pairing a deliberately INVALID
+procedure with its valid counterpart: D1 univariate feature selection ($k=20$ best by ANOVA F) on all rows
+with 1{,}000 added noise columns ($n=2{,}000$); D1b the same with 5{,}000 pure-noise columns; D2 a target-derived
+feature: smoothed target-mean encoding of a high-cardinality key
+(\texttt{age}$\times$\texttt{occupation}$\times$\texttt{education}$\times$\texttt{hours-per-week})
+fitted on all training rows before CV; D3 imputer, scaler
+and encoder fitted on training+validation rows. Model: logistic regression, 5-fold stratified CV.
+
+\paragraph{Q2.} Majority-class dummy, logistic regression (L2), Naive Bayes on a count/binary
+representation (numeric features quantile-binned and one-hot encoded, Multinomial or Bernoulli
+variant as a hyper-parameter) and $k$-NN on standardised + one-hot features. Gaussian NB on the
+standardised + one-hot representation is reported as a representation control. Grid search with
+5-fold stratified CV and Macro-F1 as selection metric; the refitted best models are evaluated on the
+validation split (accuracy, Macro-F1, per-class precision/recall/F1, ROC-AUC, PR-AUC, confusion
+matrices). Imbalance interventions: \texttt{class\_weight=balanced} (LogReg) and training-only
+random undersampling of the majority class to 1:1 (all models). Error analysis on the validation
+errors of the best model by validation Macro-F1 (LogReg): 5 most confident false positives,
+5 most confident false negatives, 6 borderline errors, and error rates by input group.
+
+\paragraph{Q3.} Random 60/20/20 split (seed 42): 12{,}384 / 4{,}128 / 4{,}128 rows. Dummy (mean),
+OLS, Ridge, Lasso (standardisation inside the pipeline), decision-tree and random-forest regressors.
+Regularisation strength and tree/forest complexity tuned by 5-fold CV (RMSE). Complexity curves:
+tree depth 1--20 and polynomial degree 1--4 (OLS); learning curves for Ridge and the forest on
+5--100\% of the training rows. Ridge/Lasso coefficient paths, Lasso sparsity per $\alpha$, and the
+stability of the correlated pair AveRooms/AveBedrms over 50 bootstrap resamples. Validation MAE,
+RMSE, $R^2$, prediction and residual plots, and the 10 largest validation residuals.
+
+\paragraph{Q4.} Decision tree, random forest, AdaBoost (decision stumps) and gradient boosting
+(depth-3 trees) on the Q1/Q2 split with the same 5-fold CV protocol and Macro-F1; logistic
+regression from Q2 as reference. Tree preprocessing: median imputation and one-hot encoding, no
+scaling. A depth-3 tree is visualised. Random-forest train/CV behaviour over the grid, and mean
+pairwise correlation of per-tree validation probabilities for \texttt{max\_features} in
+$\{\sqrt d, 0.3, 0.6, 1.0\}$. Boosting staged validation Macro-F1 for learning rates
+$\{0.05,0.1,0.3,1.0\}$ up to 400 estimators (analysis only, not used for tuning). Training and
+inference time, impurity-based importance aggregated to original features, and permutation
+importance (Macro-F1, 5 repeats) on the validation split.
+
+\paragraph{Q5.} Seven frozen candidates (LogReg, Naive Bayes, $k$-NN, decision tree, random forest,
+AdaBoost, gradient boosting) compared by per-fold 5-fold CV scores. Robustness on the validation
+split under numeric Gaussian noise (main scenario) and random missingness (additional scenario).
+Paired bootstrap ($B=2000$) of Macro-F1 differences on out-of-fold and validation predictions.
+Multi-criteria table with min--max normalised criteria, weighted sum, and sensitivity analysis over
+seven named weight schemes and 2$\times$5{,}000 random weight vectors. Selection rule and
+hyper-parameters frozen to JSON, then one evaluation of all candidates on the test split.
+
+\section{Validation Scheme, Tuning Grids, Seeds and Computing Environment}
+\begin{itemize}
+\item Random seed 42 for every split, CV shuffler, model and bootstrap.
+\item Classification: 5-fold stratified CV on the training split; selection metric \textbf{Macro-F1}.
+\item Regression: 5-fold CV on the training split; selection metric RMSE.
+\item Test split used once, in Q5(e), after the selection rule was frozen in \texttt{q5\_frozen\_rule.json}.
+\end{itemize}
+\begin{table}[H]\centering\caption{Hyper-parameter search spaces.}\small
+\resizebox{\textwidth}{!}{\begin{tabular}{ll}\toprule
+Model & Grid\\\midrule
+Logistic Regression & $C\in\{0.001,0.01,0.1,1,10,100\}$, class\_weight $\in\{$None, balanced$\}$\\
+Naive Bayes & variant $\in\{$Multinomial, Bernoulli$\}$, $\alpha\in\{0.01,0.1,1,10\}$, bins $\in\{5,10,20\}$\\
+k-NN & $k\in\{5,15,31,51,101\}$, weights $\in\{$uniform, distance$\}$, $p\in\{1,2\}$\\
+Decision Tree & criterion $\in\{$gini, entropy$\}$, max\_depth $\in\{3,5,8,12,\text{None}\}$,\\
+ & min\_samples\_leaf $\in\{1,10,50\}$, ccp\_alpha $\in\{0,10^{-4},10^{-3}\}$\\
+Random Forest & n\_estimators $\in\{50,150,300\}$, max\_depth $\in\{8,16,\text{None}\}$, max\_features $\in\{\sqrt{d},0.3,0.6\}$\\
+AdaBoost (stumps) & n\_estimators $\in\{50,100,200,400\}$, learning\_rate $\in\{0.1,0.5,1.0\}$\\
+Gradient Boosting (depth 3) & n\_estimators $\in\{100,200,400\}$, learning\_rate $\in\{0.05,0.1,0.3\}$\\
+Ridge / Lasso (Q3) & $\alpha$: 29 / 28 log-spaced values in $[10^{-3},10^{4}]$ / $[10^{-4},10^{0.5}]$\\
+DT / RF regressor (Q3) & depth $\{4..15\}$, leaf $\{1,5,20,50\}$ / depth $\{10,20,\text{None}\}$, max\_features $\{0.33,1\}$, leaf $\{1,5\}$\\\bottomrule
+\end{tabular}}\end{table}
+\paragraph{Computing environment.} AMD Ryzen 7 6800HS (16 logical cores), 15 GB RAM, no GPU;
+Arch Linux (kernel 7.2), Python 3.14.9, scikit-learn 1.9.1, numpy 2.5.5, pandas 3.1.2, scipy 1.18.1,
+matplotlib 3.11.2 (\texttt{environment.json}). Grid searches use at most 4--6 parallel workers
+because an unbounded k-NN search exhausted the RAM.
+
+% ==========================================================================================
+\section{Results and Interpretation}
+
+\subsection{Q2: Classification algorithms}
+\begin{table}[H]\centering\caption{Q2 tuning summary (5-fold CV Macro-F1 on the training split).}
+\wtbl{q2_tuning_summary}\end{table}
+\begin{table}[H]\centering\caption{Q2 validation metrics.}\tbl{q2_val_metrics}\end{table}
+\begin{table}[H]\centering\caption{Q2 per-class precision/recall/F1 on validation.}\tbl{q2_val_per_class}\end{table}
+\begin{figure}[H]\centering\fig{\textwidth}{q2_confusion.pdf}
+\caption{Validation confusion matrices.}\end{figure}
+\begin{figure}[H]\centering\fig{.9\textwidth}{q2_roc_pr.pdf}
+\caption{Validation ROC and precision--recall curves.}\end{figure}
+\todo{Modelleri karşılaştır; tuning gridlerinden (Ek A) hiperparametrelerin etkisi; GaussianNB temsil kontrolünün sonucu; bu veri için en faydalı metrik hangisi ve neden?}
+% HAM SAYILAR: CV F1: LogReg .785 (C=10, cw=None), MultinomialNB .778 (alpha=1, 20 bins),
+% kNN .773 (k=15, uniform, p=2), GaussianNB .598, Dummy .432.
+% VAL: acc/F1/ROC-AUC/PR-AUC: LogReg .855/.787/.906/.767; NB .819/.773/.896/.738;
+% kNN .841/.770/.890/.717; Dummy .761/.432/.500/.239. kNN predict 3.7s vs LogReg 0.013s.
+% >50K recall: LogReg .604, NB .766, kNN .596, Dummy 0.
+
+\paragraph{Class imbalance (Q2d).}\mbox{}\par
+\begin{table}[H]\centering\caption{Class-wise errors under imbalance interventions (validation).}\wtbl{q2_imbalance}\end{table}
+\todo{class\_weight=balanced ve undersampling, sınıf bazlı hataları nasıl değiştirdi? Aggregate accuracy önemli hataları gizleyebilir mi?}
+% HAM SAYILAR (val): LogReg as tuned acc .855 F1 .787 rec>50K .604 FP 491 FN 925;
+% balanced: acc .811 F1 .773 rec>50K .838 FP 1469 FN 378; undersampled: .811/.772/.833.
+% NB undersampled rec>50K .865 (from .766); kNN undersampled .839 (from .596). Dummy acc .761, rec>50K 0.
+
+% ------------------------------------------------------------------------------------------
+\subsection{Q3: Numerical regression}
+\begin{table}[H]\centering\caption{California Housing audit.}\wtbl{q3_audit}\end{table}
+\begin{figure}[H]\centering\fig{\textwidth}{q3_audit.pdf}
+\caption{Target distribution, correlation matrix, correlated predictor pair.}\end{figure}
+\todo{Eksik veri, hedef dağılımı (tavan değeri: q3\_summary.json), yüksek korelasyonlu çiftler (q3\_summary.json: top\_corr\_pairs) ve aykırı değerler (n\_outliers\_3IQR sütunu) hakkında yorumun.}
+% HAM SAYILAR: no missing, 0 duplicates; 965 rows at cap 5.00001. corr: Lat-Long -.925,
+% AveRooms-AveBedrms .848, MedInc-AveRooms .327. 3*IQR outlier counts: see n_outliers_3IQR column.
+\begin{table}[H]\centering\caption{Q3 CV tuning (RMSE, USD 100k).}\wtbl{q3_tuning}\end{table}
+\begin{table}[H]\centering\caption{Q3 training and validation MAE / RMSE / $R^2$ (target in USD 100k; val\_MAE\_USD in dollars).}\wtbl{q3_val_metrics}\end{table}
+\begin{figure}[H]\centering\fig{\textwidth}{q3_complexity.pdf}
+\caption{Complexity curves (tree depth, polynomial degree) and learning curves.}\end{figure}
+\todo{Bias--variance çerçevesinde: hangi derinlik/derecede underfitting, hangisinde overfitting? Train--val farkı nasıl değişiyor? Learning curve'ler daha fazla veriyle ne beklediğini gösteriyor?}
+% HAM SAYILAR: tree depth: val RMSE min .636 at depth 9 (train .495); depth 1: .953/.964;
+% depth 20: train .061, val .698. poly degree val RMSE: 1 .728, 2 .955, 3 1468.9, 4 59809 (train .717->.532).
+% learning curve: RF val .633 (619 rows) -> .496 (12,384); Ridge val 5.78 (619) -> .728 (>=2,476 rows stable).
+\begin{figure}[H]\centering\fig{\textwidth}{q3_regularisation.pdf}
+\caption{Ridge and Lasso coefficient paths and CV error vs.\ $\alpha$ (dashed: CV-selected $\alpha$).}\end{figure}
+\begin{table}[H]\centering\caption{Standardised coefficients: OLS vs.\ tuned Ridge vs.\ tuned Lasso.}\tbl{q3_coefficients}\end{table}
+\begin{table}[H]\centering\caption{Bootstrap stability (50 resamples) of the correlated pair AveRooms/AveBedrms.}\tbl{q3_corr_coef_stability}\end{table}
+\todo{Seçilen alfaları ve Ridge/Lasso/OLS katsayılarını karşılaştır; yollardaki shrinkage ve sparsity farkı (q3\_lasso\_sparsity); korelasyonlu çift AveRooms/AveBedrms'in katsayılarına ve stabilitesine etkisi.}
+% HAM SAYILAR: best alpha Ridge 1.0, Lasso 4.6e-4; CV RMSE OLS .7184, Ridge .7184, Lasso .7184.
+% Lasso nonzero coef: 8 up to alpha .007, 7 at .01, 4 at .046, 1 at .2-.7, 0 at >=1.
+% AveRooms coef ~ -.27 (sd .035), AveBedrms ~ +.29 (sd .032) for OLS/Ridge/Lasso; MedInc .86, Lat -.89, Long -.86.
+\begin{figure}[H]\centering\fig{.9\textwidth}{q3_residuals.pdf}
+\caption{Predicted vs.\ actual and residuals vs.\ predicted (Ridge and best model).}\end{figure}
+\begin{table}[H]\centering\caption{Ten largest validation residuals of the best model.}\wtbl{q3_large_residuals}\end{table}
+\begin{table}[H]\centering\caption{Residuals for capped vs.\ uncapped targets.}\tbl{q3_residual_by_cap}\end{table}
+\todo{MAE/RMSE/R$^2$ yorumu (birim: hedef USD 100k cinsinden). En az 5 büyük rezidüeli incele: ortak özellikleri ne? Rezidü grafikleri ve q3\_residual\_by\_cap ne gösteriyor?}
+% HAM SAYILAR (val): Dummy MAE .925 RMSE 1.172 R2 .000; OLS .533/.728/.614; Ridge .533/.728/.614;
+% Lasso .533/.728/.614; Tree .417/.618/.722; RF .339/.496/.821 (MAE ~ USD 33,900; train R2 .972).
+% residuals: capped targets n=207 mean residual +.698; uncapped n=3921 mean -.041 (abs .320).
+% top-10 residuals: 5 of 10 capped at 5.00001; row 1914 AveRooms 141.9, Population 30; row 15705 overpredicted (.875 vs 3.64).
+
+% ------------------------------------------------------------------------------------------
+\subsection{Q4: Decision trees, bagging and boosting}
+\begin{table}[H]\centering\caption{Q4 tuning summary (5-fold CV).}\wtbl{q4_tuning_summary}\end{table}
+\begin{table}[H]\centering\caption{Gini vs.\ entropy (best configuration of each criterion).}\wtbl{q4_dt_criterion}\end{table}
+\begin{figure}[H]\centering\fig{.6\textwidth}{q4_dt_depth.pdf}
+\caption{Decision tree train vs.\ CV Macro-F1 against depth.}\end{figure}
+\begin{figure}[H]\centering\fig{\textwidth}{q4_small_tree.pdf}
+\caption{Depth-3 decision tree (text version: \texttt{q4\_small\_tree.txt}).}\end{figure}
+\todo{Gini vs entropy farkı; küçük ağaçta (q4\_small\_tree.txt) en az 3 karar yolunu kendin yorumla.}
+% HAM SAYILAR: best DT gini depth 8, leaf 1, ccp 1e-4: CV F1 .792 (std .003), train .799.
+% gini vs entropy best: see q4_dt_criterion. depth-3 tree val F1 .759 (106 one-hot features). Paths: results/tables/q4_small_tree.txt
+\begin{figure}[H]\centering\fig{\textwidth}{q4_rf_behaviour.pdf}
+\caption{Random forest: CV Macro-F1 and train--CV gap vs.\ number of trees.}\end{figure}
+\begin{table}[H]\centering\caption{Tree correlation vs.\ max\_features (100 trees, validation).}\tbl{q4_rf_tree_correlation}\end{table}
+\todo{Bagging ve rastgele özellik seçimi varyansı ve ağaç korelasyonunu nasıl etkiliyor? Tabloya dayanarak açıkla.}
+% HAM SAYILAR: best RF depth 16, max_features .6, 50 trees: CV .799, train .898 (val .800, train .887).
+% tree corr (100 trees, deep): sqrt .494, .3 .518, .6 .525, 1.0 .533; single-tree val F1 .734-.747 -> forest .788-.796; train F1 .9999.
+% NOTE: best n_estimators=50 is the grid's LOWER edge.
+\begin{figure}[H]\centering\fig{\textwidth}{q4_boosting_curves.pdf}
+\caption{AdaBoost and Gradient Boosting: Macro-F1 vs.\ number of estimators for several learning rates.}\end{figure}
+\begin{table}[H]\centering\caption{Boosting curves summary (validation used for analysis only, not tuning).}\wtbl{q4_boosting_curves}\end{table}
+\todo{Boosting (sıralı) ile bagging (bağımsız) farkını grafiğe dayanarak açıkla; learning rate ve n\_estimators etkisi.}
+% HAM SAYILAR (val, staged): AdaBoost lr .05 .746, .1 .765, .3 .781, 1.0 .793 (peak at 366). GB lr .05 .810, .1 .814 (still rising at 400),
+% .3 .818 peak at 207 then .813 at 400 (train .865), 1.0 peak .813 at 87 -> .790 at 400 (train .902).
+% CV best: AdaBoost lr 1.0 n=400 .791; GB lr .1 n=400 .816. NOTE: n=400 is the grid's UPPER edge for both.
+\begin{table}[H]\centering\caption{Validation comparison: Macro-F1, accuracy, training and inference time.}\wtbl{q4_comparison}\end{table}
+\begin{figure}[H]\centering\fig{\textwidth}{q4_importance.pdf}
+\caption{Built-in impurity importance vs.\ permutation importance on validation.}\end{figure}
+\todo{Built-in ve permutation importance sıralarını karşılaştır (q4\_importance tablosu). Feature importance'ın yanıltıcı olabileceği en az 2 durumu kendi verindeki örneklerle açıkla.}
+% HAM SAYILAR: see q4_importance.csv (builtin_rank vs perm_rank per model). Val comparison:
+% F1/acc/train s/infer ms per 1k: LogReg .787/.855/0.29/2.1; DT .785/.858/0.27/1.5; RF .800/.864/8.2/4.3;
+% AdaBoost .792/.861/9.1/23.9; GB .814/.872/16.1/4.2.
+
+% ==========================================================================================
+\section{Error Analysis, Robustness, Uncertainty and Limitations}
+
+\subsection{Error analysis (Q2e)}
+\begin{table}[H]\centering\caption{Misclassified validation examples of the finalised LogReg model (5 confident FP, 5 confident FN, 6 borderline).}
+\wtbl{q2_error_examples}\end{table}
+\begin{table}[H]\centering\caption{Validation error rate by input characteristic.}\wtbl{q2_error_by_group}\end{table}
+\begin{figure}[H]\centering\fig{.6\textwidth}{q2_proba_hist.pdf}
+\caption{Predicted probability distribution per true class.}\end{figure}
+\todo{En az 10 hatalı örneği tablolardan incele, hata desenlerini kategorilere ayır, girdi özellikleriyle ilişkilendir (q2\_error\_by\_group) ve test etiketlerine bakmadan somut iyileştirmeler öner.}
+% HAM SAYILAR: LogReg val errors 1416 (FP 491, FN 925). error rate married .252 vs not .052;
+% age (16,25] .020 vs (45,55] .218; hours >50 .226 vs <=34 .057; Bachelors .208, Doctorate .244, HS-grad .137;
+% Male .179 vs Female .078. Confident FPs: married husbands, Exec/Prof, 60-90 h/week, some capital-gain 34-41k.
+% Confident FNs: age 22-27, Never-married, Own-child, capital-gain 0, p(>50K) < .01.
+
+\subsection{Cross-validation comparison (Q5a)}
+\begin{table}[H]\centering\caption{Five-fold CV Macro-F1 and accuracy (mean, std) of the seven frozen candidates.}\wtbl{q5_cv_summary}\end{table}
+\begin{figure}[H]\centering\fig{.75\textwidth}{q5_cv_box.pdf}\caption{Per-fold Macro-F1.}\end{figure}
+\todo{Ortalama ve fold'lar arası varyasyonu yorumla.}
+% HAM SAYILAR CV F1 mean (std): GB .816 (.006), RF .799 (.006), DT .792 (.003), AdaBoost .791 (.004),
+% LogReg .785 (.009), NB .778 (.004), kNN .773 (.013).
+
+\subsection{Robustness (Q5b)}
+Scenario: Gaussian measurement noise on all numeric features, $x' = x + s\,\sigma_{\text{train}}\,z$,
+$z\sim\mathcal N(0,1)$ drawn once and shared by all models, clipped to the training range,
+severities $s\in\{0,0.1,0.25,0.5,1.0\}$. Additional scenario: feature values missing completely at
+random at rates $\{0,0.1,0.2,0.4\}$ (same mask for all models).
+\begin{figure}[H]\centering\fig{\textwidth}{q5_robustness.pdf}
+\caption{Validation Macro-F1 vs.\ corruption severity.}\end{figure}
+\begin{table}[H]\centering\caption{Validation Macro-F1 under corruption.}\wtbl{q5_robustness}\end{table}
+\todo{Hangi modeller daha dayanıklı ve neden? Senaryo ne kadar gerçekçi?}
+% HAM SAYILAR noise s=0 -> 1.0 (val F1): kNN .770->.745, NB .773->.729, LogReg .787->.714, AdaBoost .792->.666,
+% DT .785->.647, RF .800->.641, GB .814->.632. GB already .765 at s=.1.
+% missing 0 -> .4: NB .773->.728, kNN .770->.700, RF .800->.675, DT .785->.665, AdaBoost .792->.665, GB .814->.662, LogReg .787->.655.
+
+\subsection{Paired bootstrap (Q5c)}
+Sampling unit: an individual example (row), resampled with replacement and paired across the two
+models; $B=2000$ resamples; statistic: difference in Macro-F1; 95\% percentile interval.
+\begin{table}[H]\centering\caption{Paired bootstrap CIs on out-of-fold and validation predictions.}\wtbl{q5_bootstrap_compact}\end{table}
+\begin{figure}[H]\centering\fig{\textwidth}{q5_bootstrap.pdf}\caption{Bootstrap distributions of the Macro-F1 difference.}\end{figure}
+\todo{Güven aralığı neyi sonuçlandırmana izin veriyor, neyi vermiyor? Kendi cümlelerinle.}
+% HAM SAYILAR: GB-RF: OOF diff .0172 CI [.0137,.0211]; val .0139 [.0084,.0201].
+% GB-LogReg: OOF .0311 [.0272,.0355]; val .0269 [.0203,.0338]. All 2000 bootstrap diffs > 0.
+% Note: OOF rows from 5 different fold models; val = one model trained on full train.
+
+\subsection{Limitations and threats to validity}
+\todo{Tüm çalışmanın sınırlılıklarını ve geçerlilik tehditlerini kendin yaz.}
+
+% ==========================================================================================
+\section{Final Model-Selection Rationale and Test-Set Evaluation (Q5d, Q5e)}
+\begin{table}[H]\centering\caption{Multi-criteria table, raw criteria (robustness = mean validation Macro-F1 over noise severities $s>0$ divided by clean Macro-F1; times in seconds).}
+\wtbl{q5_multicriteria_raw}\end{table}
+\begin{table}[H]\centering\caption{Min--max normalised criteria (1 = best; costs on log scale) and weighted score with the base weights.}
+\wtbl{q5_multicriteria_norm}\end{table}
+Base weights: performance 0.40, robustness 0.20, interpretability 0.15, inference cost 0.10,
+implementation simplicity 0.10, training cost 0.05.
+\todo{Ağırlıkları ve 1--5 yorumlanabilirlik/sadelik puanlarını GEREKÇELENDİR (senin kararın).}
+% HAM SAYILAR base score: LogReg .663, DT .612, NB .487, RF .481, GB .480, AdaBoost .363, kNN .338.
+% robust_retained (mean F1 over s>0 / clean): kNN .992, NB .983, LogReg .971, AdaBoost .936, DT .919, RF .915, GB .875.
+\begin{table}[H]\centering\caption{Sensitivity: weighted score under alternative weight schemes.}\wtbl{q5_sensitivity}\end{table}
+\begin{table}[H]\centering\caption{Win share under 5000 random weight vectors (uniform Dirichlet; base weights $\pm50\%$).}\tbl{q5_sensitivity_random}\end{table}
+\todo{Seçilen model ağırlıklar değişince değişiyor mu? Seçim ne kadar sağlam?}
+% HAM SAYILAR winners: base/equal/robustness/interpretability/cost -> LogReg; performance_only & performance_heavy -> GB.
+% Dirichlet 5000: LogReg 82.1%, DT 11.9%, NB 3.0%, GB 2.5%, kNN 0.4%. base +-50%: LogReg 91.6%, GB 4.4%, DT 4.0%.
+
+\paragraph{Frozen rule.} Hyper-parameters and the selection rule (highest weighted score under the
+base weights) were written to \texttt{q5\_frozen\_rule.json} before the test split was used.
+All frozen candidates were then evaluated once on the 9{,}758 test rows.
+\begin{table}[H]\centering\caption{Single final test evaluation of all frozen candidates.}\wtbl{q5_test_results}\end{table}
+\todo{Test sonuçlarını raporla: seçilen model, test Macro-F1 ve 95\% bootstrap CI (q5\_summary.json); test ile CV/validation tutarlı mı? Test sonucuna göre hiçbir şey değiştirilmediğini belirt.}
+% HAM SAYILAR selected LogReg: test F1 .779 CI95 [.770,.790], acc .850, ROC-AUC .903, PR-AUC .757, rec>50K .595 (val .787, CV .785).
+% others test F1: GB .808, RF .795, AdaBoost .781, NB .777, DT .776, kNN .769. GB acc .868 ROC .924.
+
+% ==========================================================================================
+\section{LLM Usage Disclosure}
+\todo{AŞAĞIDAKİ TASLAĞI OKU, DOĞRU OLDUĞUNU KONTROL ET VE KENDİ ÜSLUBUNLA DÜZELT. report/LLM\_USAGE\_LOG.md ham kayıt.}
+\textbf{Tool.} Claude Code (Anthropic), model Claude Opus 5.5, used as a terminal coding assistant on
+the author's computer on 8 December 2026.
+
+\textbf{Permitted assistance received.}
+\begin{itemize}
+\item \emph{Environment setup:} creating the Python virtual environment, installing packages,
+generating \texttt{requirements.txt}, and getting the LaTeX build to compile (font packages).
+\item \emph{Coding:} writing the Python scripts in \texttt{src/} (data loading and splitting,
+pipelines, grid searches, metric/table/figure generation, robustness, bootstrap and multi-criteria
+code), the protocol diagram script, \texttt{run\_all.sh}, the README, and the LaTeX skeleton that
+inserts the generated tables and figures.
+\item \emph{Debugging:} diagnosing an out-of-memory crash (the $k$-NN grid search with 16 parallel
+workers exhausted 15\,GB RAM); fixed by limiting parallel workers and disabling train-fold scoring
+for $k$-NN; a second out-of-memory error in the Q5 cross-validation (five parallel $k$-NN folds) was fixed by running the $k$-NN folds serially with a smaller distance-chunk size; fixing LaTeX overfull tables.
+\end{itemize}
+\textbf{Representative prompts} (translated from Turkish): ``we were doing the ML homework and the code
+you ran closed my applications'', ``read the downloaded PDF and the instructions again and collect
+the information needed to write the report'', ``run Q5'', ``compile the LaTeX''.
+
+\textbf{Not done by the LLM.} The scientific interpretation and discussion in this report, the
+design justifications, the error-pattern categorisation, the failure-mode and limitation analysis,
+and the justification of the multi-criteria weights were written by the author. All reported numbers
+are produced by the scripts; no result was typed or edited by hand.
+
+% ==========================================================================================
+\section{References and Reproducibility Appendix}
+\begin{itemize}
+\item B.~Becker and R.~Kohavi. Adult. UCI Machine Learning Repository, 1996. \url{https://doi.org/10.24432/C5XW20}
+\item R.~K.~Pace and R.~Barry. Sparse spatial autoregressions. \emph{Statistics \& Probability Letters}, 33(3):291--297, 1997 (California Housing).
+\item F.~Pedregosa et al. Scikit-learn: Machine learning in Python. \emph{JMLR}, 12:2825--2830, 2011.
+\item L.~Breiman. Random forests. \emph{Machine Learning}, 45:5--32, 2001.
+\item Y.~Freund and R.~E.~Schapire. A decision-theoretic generalization of on-line learning and an application to boosting. \emph{JCSS}, 55(1):119--139, 1997.
+\item J.~H.~Friedman. Greedy function approximation: a gradient boosting machine. \emph{Annals of Statistics}, 29(5):1189--1232, 2001.
+\item B.~Efron and R.~J.~Tibshirani. \emph{An Introduction to the Bootstrap}. Chapman \& Hall, 1993.
+\end{itemize}
+\paragraph{Reproduction.}
+\begin{verbatim}
+git clone https://github.com/USERNAME/ceng463-midterm && cd ceng463-midterm
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+./run_all.sh   # all scripts in order (CPU only, ~25 min)
+\end{verbatim}
+All tables are regenerated in \texttt{results/tables} (\texttt{.csv} + \texttt{.tex}), figures in
+\texttt{results/figures}, tuned models in \texttt{results/models}.
+
+\appendix
+\section{Full Tuning Grids}
+\begin{table}[H]\centering\caption{Logistic regression grid.}\wtbl{q2_grid_LogReg}\end{table}
+\begin{table}[H]\centering\caption{Naive Bayes grid.}\wtbl{q2_grid_NaiveBayes}\end{table}
+\begin{table}[H]\centering\caption{k-NN grid (train scores not computed for k-NN, see Section 4).}\wtbl{q2_grid_kNN}\end{table}
+\begin{table}[H]\centering\caption{Random forest grid.}\wtbl{q4_grid_RandomForest}\end{table}
+\begin{table}[H]\centering\caption{AdaBoost grid.}\wtbl{q4_grid_AdaBoost}\end{table}
+\begin{table}[H]\centering\caption{Gradient boosting grid.}\wtbl{q4_grid_GradientBoosting}\end{table}
+\noindent The 90-row decision-tree grid is in \texttt{results/tables/q4\_grid\_DecisionTree.csv}.
+
+\end{document}

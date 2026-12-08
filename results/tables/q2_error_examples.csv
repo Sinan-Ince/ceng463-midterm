@@ -1,0 +1,17 @@
+val_row,age,education,marital-status,occupation,relationship,sex,hours-per-week,capital-gain,capital-loss,workclass,native-country,true,pred,p_>50K
+3604,36,HS-grad,Married-civ-spouse,Exec-managerial,Husband,Male,90,41310,0,Self-emp-not-inc,South,<=50K,>50K,0.999995390190716
+31635,55,HS-grad,Divorced,Exec-managerial,Not-in-family,Male,60,34095,0,Self-emp-not-inc,United-States,<=50K,>50K,0.9998902194772733
+17817,62,Prof-school,Married-civ-spouse,Prof-specialty,Husband,Male,70,0,1628,Private,United-States,<=50K,>50K,0.978406698093223
+518,41,Doctorate,Married-civ-spouse,Prof-specialty,Husband,Male,60,0,2051,Private,United-States,<=50K,>50K,0.9683400613149281
+33738,61,Doctorate,Married-civ-spouse,Exec-managerial,Husband,Male,40,4064,0,Local-gov,United-States,<=50K,>50K,0.9669651250494238
+10407,22,Some-college,Never-married,,Own-child,Male,15,0,0,,,>50K,<=50K,0.0014586861515176704
+11818,24,11th,Never-married,Prof-specialty,Own-child,Male,40,0,0,Private,United-States,>50K,<=50K,0.006096000287502571
+40084,26,HS-grad,Never-married,Sales,Other-relative,Male,50,0,0,Self-emp-not-inc,United-States,>50K,<=50K,0.006907710699831124
+7719,23,Some-college,Never-married,Craft-repair,Own-child,Male,40,0,0,Private,,>50K,<=50K,0.008036455343839595
+34527,27,Some-college,Never-married,Protective-serv,Own-child,Female,40,0,0,Local-gov,United-States,>50K,<=50K,0.008073642732984323
+38737,63,Bachelors,Married-civ-spouse,Prof-specialty,Husband,Male,20,0,0,Self-emp-not-inc,United-States,<=50K,>50K,0.5003319716288863
+42104,48,HS-grad,Married-civ-spouse,Craft-repair,Husband,Male,40,0,1902,Self-emp-not-inc,United-States,>50K,<=50K,0.4994343007921966
+10124,55,HS-grad,Married-civ-spouse,Exec-managerial,Husband,Male,40,0,0,Private,United-States,<=50K,>50K,0.5007041858703327
+23009,39,Masters,Never-married,Exec-managerial,Not-in-family,Male,40,0,1974,Private,United-States,<=50K,>50K,0.5011751215008958
+34542,50,HS-grad,Married-civ-spouse,Sales,Husband,Male,65,0,0,Private,United-States,>50K,<=50K,0.4986189368307974
+27292,48,Some-college,Married-civ-spouse,Exec-managerial,Husband,Male,40,0,0,Local-gov,United-States,<=50K,>50K,0.5016565420095498

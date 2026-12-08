@@ -1,0 +1,14 @@
+\begin{tabular}{llrrrrrr}
+\toprule
+procedure & validity & cv\_f1\_macro & cv\_f1\_std & cv\_roc\_auc & val\_f1\_macro & val\_roc\_auc & cv\_minus\_val\_f1 \\
+\midrule
+D1 feature selection on all rows (+1000 noise cols, n=2000) & INVALID & 0.7745 & 0.0326 & 0.9023 & 0.7732 & 0.8985 & 0.0013 \\
+D1 feature selection inside CV pipeline & valid & 0.7751 & 0.0317 & 0.9019 & 0.7732 & 0.8985 & 0.0019 \\
+D1b noise-only: selection on all rows (5000 noise cols) & INVALID & 0.5831 & 0.0184 & 0.6751 & 0.4930 & 0.5141 & 0.0900 \\
+D1b noise-only: selection inside CV pipeline & valid & 0.4837 & 0.0124 & 0.5030 & 0.4930 & 0.5141 & -0.0094 \\
+D2 target encoding fitted on all training rows before CV & INVALID & 0.8905 & 0.0046 & 0.9716 & 0.7097 & 0.8573 & 0.1808 \\
+D2 target encoding fitted inside each training fold & valid & 0.7084 & 0.0058 & 0.8575 & 0.7097 & 0.8573 & -0.0013 \\
+D3 imputer/scaler/encoder fitted on train+validation & INVALID & 0.7851 & 0.0081 & 0.9075 & 0.7858 & 0.9055 & -0.0006 \\
+D3 preprocessing inside pipeline (reference) & valid & 0.7844 & 0.0083 & 0.9075 & 0.7857 & 0.9055 & -0.0012 \\
+\bottomrule
+\end{tabular}

@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+data/
+results/models/
+*.log
+report/*.aux
+report/*.out
+report/*.toc
+report/build.log
+*.zip

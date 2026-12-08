@@ -1,0 +1,6 @@
+model,best_params,cv_f1_macro,cv_f1_std,n_configs,search_time_s
+LogReg,"{'clf__C': 10, 'clf__class_weight': None}",0.7847426086568788,0.008019232352939398,12,7.241842094999811
+NaiveBayes,"{'clf': 'MultinomialNB', 'clf__alpha': 1.0, 'prep__num__bin__n_bins': 20}",0.7779876485253693,0.0033006784088781506,24,7.045866688999922
+kNN,"{'clf__n_neighbors': 15, 'clf__p': 2, 'clf__weights': 'uniform'}",0.773435543738904,0.011279686096527691,20,165.34700274399984
+"GaussianNB (scaled+one-hot, representation control)",{},0.5980503008700889,0.009867826706692505,1,
+Dummy (most frequent),{},0.4320029498734975,1.676509429811013e-05,1,

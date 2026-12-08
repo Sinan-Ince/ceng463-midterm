@@ -1,0 +1,10 @@
+\begin{tabular}{lllrrrrrr}
+\toprule
+model\_A & model\_B & predictions & n & B & obs\_diff\_f1 & ci95\_low & ci95\_high & frac\_boot\_diff\_le\_0 \\
+\midrule
+GradientBoosting & RandomForest & OOF (train, 5-fold) & 29274 & 2000 & 0.0172 & 0.0137 & 0.0211 & 0.0000 \\
+GradientBoosting & RandomForest & validation & 9758 & 2000 & 0.0139 & 0.0084 & 0.0201 & 0.0000 \\
+GradientBoosting & LogReg & OOF (train, 5-fold) & 29274 & 2000 & 0.0311 & 0.0272 & 0.0355 & 0.0000 \\
+GradientBoosting & LogReg & validation & 9758 & 2000 & 0.0269 & 0.0203 & 0.0338 & 0.0000 \\
+\bottomrule
+\end{tabular}

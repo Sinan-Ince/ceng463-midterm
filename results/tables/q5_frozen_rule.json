@@ -1,0 +1,74 @@
+{
+  "selection_rule": "highest weighted multi-criteria score with BASE_W; ties -> higher CV Macro-F1",
+  "base_weights": {
+    "performance": 0.4,
+    "robustness": 0.2,
+    "interpretability": 0.15,
+    "train_cost": 0.05,
+    "inference_cost": 0.1,
+    "simplicity": 0.1
+  },
+  "interpretability": {
+    "LogReg": 5,
+    "NaiveBayes": 4,
+    "kNN": 2,
+    "DecisionTree": 4,
+    "RandomForest": 2,
+    "AdaBoost": 2,
+    "GradientBoosting": 1
+  },
+  "simplicity": {
+    "LogReg": 5,
+    "NaiveBayes": 3,
+    "kNN": 4,
+    "DecisionTree": 5,
+    "RandomForest": 4,
+    "AdaBoost": 3,
+    "GradientBoosting": 3
+  },
+  "selected_model": "LogReg",
+  "frozen_hyperparameters": {
+    "LogReg": {
+      "C": "10",
+      "class_weight": "None"
+    },
+    "NaiveBayes": {
+      "alpha": "1.0"
+    },
+    "kNN": {
+      "n_neighbors": "15",
+      "p": "2",
+      "weights": "uniform"
+    },
+    "DecisionTree": {
+      "ccp_alpha": "0.0001",
+      "class_weight": "None",
+      "criterion": "gini",
+      "max_depth": "8",
+      "max_features": "None",
+      "min_samples_leaf": "1"
+    },
+    "RandomForest": {
+      "ccp_alpha": "0.0",
+      "class_weight": "None",
+      "criterion": "gini",
+      "max_depth": "16",
+      "max_features": "0.6",
+      "min_samples_leaf": "1",
+      "n_estimators": "50"
+    },
+    "AdaBoost": {
+      "learning_rate": "1.0",
+      "n_estimators": "400"
+    },
+    "GradientBoosting": {
+      "ccp_alpha": "0.0",
+      "criterion": "deprecated",
+      "learning_rate": "0.1",
+      "max_depth": "3",
+      "max_features": "None",
+      "min_samples_leaf": "1",
+      "n_estimators": "400"
+    }
+  }
+}

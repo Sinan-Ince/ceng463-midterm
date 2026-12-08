@@ -1,0 +1,107 @@
+cv LogReg
+/home/Kiroschi/ceng463-midterm/.venv/lib/python3.14/site-packages/sklearn/preprocessing/_discretization.py:385: UserWarning: Bins whose width are too small (i.e., <= 1e-8) in feature 2 are removed. Consider decreasing the number of bins.
+  warnings.warn(
+/home/Kiroschi/ceng463-midterm/.venv/lib/python3.14/site-packages/sklearn/preprocessing/_discretization.py:385: UserWarning: Bins whose width are too small (i.e., <= 1e-8) in feature 3 are removed. Consider decreasing the number of bins.
+  warnings.warn(
+/home/Kiroschi/ceng463-midterm/.venv/lib/python3.14/site-packages/sklearn/preprocessing/_discretization.py:385: UserWarning: Bins whose width are too small (i.e., <= 1e-8) in feature 4 are removed. Consider decreasing the number of bins.
+  warnings.warn(
+/home/Kiroschi/ceng463-midterm/.venv/lib/python3.14/site-packages/sklearn/preprocessing/_discretization.py:385: UserWarning: Bins whose width are too small (i.e., <= 1e-8) in feature 5 are removed. Consider decreasing the number of bins.
+  warnings.warn(
+/home/Kiroschi/ceng463-midterm/.venv/lib/python3.14/site-packages/sklearn/preprocessing/_discretization.py:385: UserWarning: Bins whose width are too small (i.e., <= 1e-8) in feature 2 are removed. Consider decreasing the number of bins.
+  warnings.warn(
+/home/Kiroschi/ceng463-midterm/.venv/lib/python3.14/site-packages/sklearn/preprocessing/_discretization.py:385: UserWarning: Bins whose width are too small (i.e., <= 1e-8) in feature 3 are removed. Consider decreasing the number of bins.
+  warnings.warn(
+/home/Kiroschi/ceng463-midterm/.venv/lib/python3.14/site-packages/sklearn/preprocessing/_discretization.py:385: UserWarning: Bins whose width are too small (i.e., <= 1e-8) in feature 4 are removed. Consider decreasing the number of bins.
+  warnings.warn(
+/home/Kiroschi/ceng463-midterm/.venv/lib/python3.14/site-packages/sklearn/preprocessing/_discretization.py:385: UserWarning: Bins whose width are too small (i.e., <= 1e-8) in feature 5 are removed. Consider decreasing the number of bins.
+  warnings.warn(
+/home/Kiroschi/ceng463-midterm/.venv/lib/python3.14/site-packages/sklearn/preprocessing/_discretization.py:385: UserWarning: Bins whose width are too small (i.e., <= 1e-8) in feature 2 are removed. Consider decreasing the number of bins.
+  warnings.warn(
+/home/Kiroschi/ceng463-midterm/.venv/lib/python3.14/site-packages/sklearn/preprocessing/_discretization.py:385: UserWarning: Bins whose width are too small (i.e., <= 1e-8) in feature 3 are removed. Consider decreasing the number of bins.
+  warnings.warn(
+/home/Kiroschi/ceng463-midterm/.venv/lib/python3.14/site-packages/sklearn/preprocessing/_discretization.py:385: UserWarning: Bins whose width are too small (i.e., <= 1e-8) in feature 4 are removed. Consider decreasing the number of bins.
+  warnings.warn(
+/home/Kiroschi/ceng463-midterm/.venv/lib/python3.14/site-packages/sklearn/preprocessing/_discretization.py:385: UserWarning: Bins whose width are too small (i.e., <= 1e-8) in feature 5 are removed. Consider decreasing the number of bins.
+  warnings.warn(
+/home/Kiroschi/ceng463-midterm/.venv/lib/python3.14/site-packages/sklearn/preprocessing/_discretization.py:385: UserWarning: Bins whose width are too small (i.e., <= 1e-8) in feature 2 are removed. Consider decreasing the number of bins.
+  warnings.warn(
+/home/Kiroschi/ceng463-midterm/.venv/lib/python3.14/site-packages/sklearn/preprocessing/_discretization.py:385: UserWarning: Bins whose width are too small (i.e., <= 1e-8) in feature 3 are removed. Consider decreasing the number of bins.
+  warnings.warn(
+/home/Kiroschi/ceng463-midterm/.venv/lib/python3.14/site-packages/sklearn/preprocessing/_discretization.py:385: UserWarning: Bins whose width are too small (i.e., <= 1e-8) in feature 4 are removed. Consider decreasing the number of bins.
+  warnings.warn(
+/home/Kiroschi/ceng463-midterm/.venv/lib/python3.14/site-packages/sklearn/preprocessing/_discretization.py:385: UserWarning: Bins whose width are too small (i.e., <= 1e-8) in feature 5 are removed. Consider decreasing the number of bins.
+  warnings.warn(
+/home/Kiroschi/ceng463-midterm/.venv/lib/python3.14/site-packages/sklearn/preprocessing/_discretization.py:385: UserWarning: Bins whose width are too small (i.e., <= 1e-8) in feature 2 are removed. Consider decreasing the number of bins.
+  warnings.warn(
+/home/Kiroschi/ceng463-midterm/.venv/lib/python3.14/site-packages/sklearn/preprocessing/_discretization.py:385: UserWarning: Bins whose width are too small (i.e., <= 1e-8) in feature 3 are removed. Consider decreasing the number of bins.
+  warnings.warn(
+/home/Kiroschi/ceng463-midterm/.venv/lib/python3.14/site-packages/sklearn/preprocessing/_discretization.py:385: UserWarning: Bins whose width are too small (i.e., <= 1e-8) in feature 4 are removed. Consider decreasing the number of bins.
+  warnings.warn(
+/home/Kiroschi/ceng463-midterm/.venv/lib/python3.14/site-packages/sklearn/preprocessing/_discretization.py:385: UserWarning: Bins whose width are too small (i.e., <= 1e-8) in feature 5 are removed. Consider decreasing the number of bins.
+  warnings.warn(
+cv NaiveBayes
+cv kNN
+cv DecisionTree
+cv RandomForest
+cv AdaBoost
+cv GradientBoosting
+/home/Kiroschi/ceng463-midterm/.venv/lib/python3.14/site-packages/sklearn/preprocessing/_discretization.py:385: UserWarning: Bins whose width are too small (i.e., <= 1e-8) in feature 2 are removed. Consider decreasing the number of bins.
+  warnings.warn(
+/home/Kiroschi/ceng463-midterm/.venv/lib/python3.14/site-packages/sklearn/preprocessing/_discretization.py:385: UserWarning: Bins whose width are too small (i.e., <= 1e-8) in feature 3 are removed. Consider decreasing the number of bins.
+  warnings.warn(
+/home/Kiroschi/ceng463-midterm/.venv/lib/python3.14/site-packages/sklearn/preprocessing/_discretization.py:385: UserWarning: Bins whose width are too small (i.e., <= 1e-8) in feature 4 are removed. Consider decreasing the number of bins.
+  warnings.warn(
+/home/Kiroschi/ceng463-midterm/.venv/lib/python3.14/site-packages/sklearn/preprocessing/_discretization.py:385: UserWarning: Bins whose width are too small (i.e., <= 1e-8) in feature 5 are removed. Consider decreasing the number of bins.
+  warnings.warn(
+robustness numeric_noise
+robustness missing_rate
+bootstrap GradientBoosting RandomForest
+bootstrap GradientBoosting LogReg
+selected: LogReg
+                  cv_f1_mean  cv_f1_std  cv_acc_mean  cv_acc_std
+model                                                           
+LogReg              0.784743   0.008966     0.852736    0.005765
+NaiveBayes          0.777988   0.003690     0.822949    0.003844
+kNN                 0.773436   0.012611     0.843001    0.007498
+DecisionTree        0.792359   0.003135     0.860217    0.003307
+RandomForest        0.798673   0.006289     0.863804    0.003383
+AdaBoost            0.791171   0.004480     0.860081    0.003487
+GradientBoosting    0.815860   0.005936     0.874325    0.003524
+                  cv_f1_mean  robust_retained_f1  interpretability_1to5  train_time_s  inference_time_s_val  simplicity_1to5  norm_performance  norm_robustness  norm_interpretability  norm_train_cost  norm_inference_cost  norm_simplicity  weighted_score_base
+LogReg              0.784743            0.970725                      5      0.259255              0.014431                5          0.266525         0.819242                   1.00         0.882664             0.987930              1.0             0.663384
+NaiveBayes          0.777988            0.982891                      4      0.162780              0.015295                3          0.107300         0.922985                   0.75         0.979660             0.977484              0.0             0.486748
+kNN                 0.773436            0.991923                      2      0.147644              3.525469                4          0.000000         1.000000                   0.25         1.000000             0.000000              0.5             0.337500
+DecisionTree        0.792359            0.919374                      4      0.251612              0.013493                5          0.446057         0.381364                   0.75         0.888900             1.000000              1.0             0.611640
+RandomForest        0.798673            0.914692                      2      8.276684              0.042134                4          0.594880         0.341439                   0.25         0.160862             0.795408              0.5             0.481324
+AdaBoost            0.791171            0.935701                      2      9.829041              0.251100                3          0.418057         0.520583                   0.25         0.125037             0.474688              0.0             0.362560
+GradientBoosting    0.815860            0.874650                      1     17.908905              0.041662                3          1.000000         0.000000                   0.00         0.000000             0.797431              0.0             0.479743
+                          LogReg  NaiveBayes       kNN  DecisionTree  RandomForest  AdaBoost  GradientBoosting            winner
+base                    0.663384    0.486748  0.337500      0.611640      0.481324  0.362560          0.479743            LogReg
+equal                   0.826060    0.622905  0.458333      0.744387      0.440431  0.298061          0.299572            LogReg
+performance_only        0.266525    0.107300  0.000000      0.446057      0.594880  0.418057          1.000000  GradientBoosting
+performance_heavy       0.462021    0.302766  0.187500      0.532321      0.535873  0.387185          0.739872  GradientBoosting
+robustness_heavy        0.735420    0.627428  0.531250      0.567870      0.436889  0.397441          0.316453            LogReg
+interpretability_heavy  0.771071    0.576973  0.347826      0.656117      0.421161  0.333265          0.330211            LogReg
+cost_heavy              0.773374    0.654771  0.390000      0.720296      0.484037  0.347558          0.431383            LogReg
+LogReg              0.8212
+DecisionTree        0.1192
+NaiveBayes          0.0304
+GradientBoosting    0.0254
+kNN                 0.0038
+Name: proportion, dtype: float64 LogReg              0.9164
+GradientBoosting    0.0438
+DecisionTree        0.0398
+Name: proportion, dtype: float64
+            model_A       model_B          predictions      n     B                                                 sampling_unit  obs_diff_f1  ci95_low  ci95_high  frac_boot_diff_le_0
+0  GradientBoosting  RandomForest  OOF (train, 5-fold)  29274  2000  individual example (row), resampled with replacement, paired     0.017170  0.013719   0.021062                  0.0
+1  GradientBoosting  RandomForest           validation   9758  2000  individual example (row), resampled with replacement, paired     0.013886  0.008397   0.020112                  0.0
+2  GradientBoosting        LogReg  OOF (train, 5-fold)  29274  2000  individual example (row), resampled with replacement, paired     0.031120  0.027223   0.035527                  0.0
+3  GradientBoosting        LogReg           validation   9758  2000  individual example (row), resampled with replacement, paired     0.026943  0.020267   0.033757                  0.0
+              model  selected  test_accuracy  test_f1_macro  test_recall_<=50K  test_recall_>50K  test_roc_auc  test_pr_auc  val_f1_macro  cv_f1_mean
+0            LogReg      True       0.849764       0.779364           0.929938          0.595034      0.902720     0.757122      0.786599    0.784743
+1        NaiveBayes     False       0.821070       0.776997           0.831986          0.786387      0.897547     0.731913      0.772564    0.777988
+2               kNN     False       0.839414       0.769092           0.914578          0.600599      0.887205     0.706215      0.770320    0.773436
+3      DecisionTree     False       0.852429       0.776076           0.944220          0.560788      0.899098     0.746166      0.784826    0.792359
+4      RandomForest     False       0.860525       0.795480           0.936405          0.619435      0.909637     0.792271      0.799656    0.798673
+5          AdaBoost     False       0.853659       0.780946           0.939908          0.579623      0.911246     0.786718      0.792064    0.791171
+6  GradientBoosting     False       0.868313       0.807746           0.939774          0.641267      0.924472     0.812258      0.813542    0.815860

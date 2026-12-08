@@ -1,0 +1,29 @@
+DecisionTree {'clf__ccp_alpha': 0.0001, 'clf__criterion': 'gini', 'clf__max_depth': 8, 'clf__min_samples_leaf': 1} 0.7924 32s
+RandomForest {'clf__max_depth': 16, 'clf__max_features': 0.6, 'clf__n_estimators': 50} 0.7987 366s
+AdaBoost {'clf__learning_rate': 1.0, 'clf__n_estimators': 400} 0.7912 161s
+GradientBoosting {'clf__learning_rate': 0.1, 'clf__n_estimators': 400} 0.8159 203s
+              model                                                                        best_params  cv_f1_macro  cv_f1_std  cv_train_f1_macro  n_configs  search_time_s
+0      DecisionTree  {'ccp_alpha': 0.0001, 'criterion': 'gini', 'max_depth': 8, 'min_samples_leaf': 1}     0.792359   0.002804           0.798933         90      31.518834
+1      RandomForest                         {'max_depth': 16, 'max_features': 0.6, 'n_estimators': 50}     0.798673   0.005625           0.897935         27     365.850681
+2          AdaBoost                                        {'learning_rate': 1.0, 'n_estimators': 400}     0.791171   0.004007           0.792382         12     160.803105
+3  GradientBoosting                                        {'learning_rate': 0.1, 'n_estimators': 400}     0.815860   0.005309           0.835933          9     203.083791
+                   model  val_f1_macro  val_accuracy  train_f1_macro  train_time_s  inference_time_s  inference_ms_per_1k
+0  LogReg (Q2 reference)      0.786599      0.854888        0.787378      0.290133          0.020121             2.062033
+1           DecisionTree      0.784826      0.857655        0.793877      0.268942          0.014692             1.505656
+2           RandomForest      0.799656      0.863907        0.886996      8.198833          0.042106             4.314979
+3               AdaBoost      0.792064      0.861037        0.793469      9.106363          0.232753            23.852536
+4       GradientBoosting      0.813542      0.872412        0.832749     16.055163          0.040800             4.181218
+  max_features  mean_pairwise_tree_corr  mean_single_tree_val_f1  forest_val_f1  train_f1
+0         sqrt                 0.493745                 0.734447       0.788304  0.999906
+1          0.3                 0.518011                 0.744103       0.792995  0.999906
+2          0.6                 0.525451                 0.745497       0.792763  0.999906
+3          1.0                 0.533451                 0.746744       0.795654  0.999906
+              model  learning_rate  best_val_f1  best_n_estimators_on_val  val_f1_at_400  train_f1_at_400
+0          AdaBoost           0.05     0.746428                       395       0.746428         0.748214
+1          AdaBoost           0.10     0.764630                       399       0.764630         0.763115
+2          AdaBoost           0.30     0.781414                       400       0.781414         0.780895
+3          AdaBoost           1.00     0.792867                       366       0.792064         0.793469
+4  GradientBoosting           0.05     0.810193                       396       0.810193         0.818777
+5  GradientBoosting           0.10     0.813542                       400       0.813542         0.832749
+6  GradientBoosting           0.30     0.818299                       207       0.813341         0.865422
+7  GradientBoosting           1.00     0.812588                        87       0.790307         0.901878

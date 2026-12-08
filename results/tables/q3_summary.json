@@ -1,0 +1,45 @@
+{
+  "split": {
+    "n_rows": 20640,
+    "n_duplicates_removed": 0,
+    "train": 12384,
+    "val": 4128,
+    "test": 4128,
+    "target_mean_train": 2.0680774192506464,
+    "target_mean_val": 2.083555491763566,
+    "target_mean_test": 2.0550030959302323
+  },
+  "target_cap": 5.00001,
+  "n_target_capped": 965,
+  "top_corr_pairs": [
+    [
+      "Latitude",
+      "Longitude",
+      -0.925
+    ],
+    [
+      "AveRooms",
+      "AveBedrms",
+      0.848
+    ],
+    [
+      "MedInc",
+      "AveRooms",
+      0.327
+    ],
+    [
+      "HouseAge",
+      "Population",
+      -0.296
+    ],
+    [
+      "HouseAge",
+      "AveRooms",
+      -0.153
+    ]
+  ],
+  "best_alpha_ridge": 1.0,
+  "best_alpha_lasso": 0.00046415888336127773,
+  "lasso_nonzero_at_best": 8,
+  "best_val_model": "RandomForest"
+}

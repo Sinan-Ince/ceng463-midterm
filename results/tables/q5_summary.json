@@ -1,0 +1,15 @@
+{
+  "selected_model": "LogReg",
+  "test_f1_macro_selected": 0.7793643140691605,
+  "test_f1_ci95": [
+    0.7696510769291771,
+    0.7897496108645231
+  ],
+  "n_test": 9758,
+  "B": 2000,
+  "split_sizes": {
+    "train": 29274,
+    "val": 9758,
+    "test": 9758
+  }
+}

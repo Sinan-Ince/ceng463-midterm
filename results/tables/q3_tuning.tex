@@ -1,0 +1,12 @@
+\begin{tabular}{llrr}
+\toprule
+model & best\_params & cv\_rmse & cv\_rmse\_std \\
+\midrule
+Dummy (mean) & - & 1.1509 & 0.0136 \\
+OLS & - & 0.7184 & 0.0114 \\
+Ridge & \{'reg\_\_alpha': np.float64(1.0)\} & 0.7184 & 0.0114 \\
+Lasso & \{'reg\_\_alpha': np.float64(0.00046415888336127773)\} & 0.7184 & 0.0114 \\
+DecisionTree & \{'max\_depth': 15, 'min\_samples\_leaf': 20\} & 0.6150 & 0.0165 \\
+RandomForest & \{'max\_depth': 20, 'max\_features': 0.33, 'min\_samples\_leaf': 1\} & 0.5056 & 0.0126 \\
+\bottomrule
+\end{tabular}

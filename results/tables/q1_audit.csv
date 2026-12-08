@@ -1,0 +1,15 @@
+feature,type,missing,missing_pct,n_unique,min,median,max,zeros_pct,iqr_outliers,top,top_pct,rare_levels_lt10
+age,numeric,0,0.0,74,17.0,37.0,90.0,0.0,216.0,,,
+fnlwgt,numeric,0,0.0,28523,12285.0,178144.5,1490400.0,0.0,1453.0,,,
+education-num,numeric,0,0.0,16,1.0,10.0,16.0,0.0,1794.0,,,
+capital-gain,numeric,0,0.0,123,0.0,0.0,99999.0,91.73866754023177,4035.0,,,
+capital-loss,numeric,0,0.0,99,0.0,0.0,4356.0,95.3277916547234,2282.0,,,
+hours-per-week,numeric,0,0.0,96,1.0,40.0,99.0,0.0,13496.0,,,
+workclass,categorical,2799,5.7307235575938735,8,,,,,,Private,73.6398583932411,0.0
+education,categorical,0,0.0,16,,,,,,HS-grad,32.31644895786413,0.0
+marital-status,categorical,0,0.0,7,,,,,,Married-civ-spouse,45.81917202407764,0.0
+occupation,categorical,2809,5.751197739650301,14,,,,,,Prof-specialty,13.407772684813068,0.0
+relationship,categorical,0,0.0,6,,,,,,Husband,40.36689734245117,0.0
+race,categorical,0,0.0,5,,,,,,White,85.5042791040498,0.0
+sex,categorical,0,0.0,2,,,,,,Male,66.84820441423365,0.0
+native-country,categorical,857,1.7546374022357807,41,,,,,,United-States,91.34521204543087,1.0

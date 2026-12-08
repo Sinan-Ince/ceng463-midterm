@@ -1,0 +1,5 @@
+model,best_params,cv_f1_macro,cv_f1_std,cv_train_f1_macro,n_configs,search_time_s
+DecisionTree,"{'ccp_alpha': 0.0001, 'criterion': 'gini', 'max_depth': 8, 'min_samples_leaf': 1}",0.7923590914637887,0.0028039175681280025,0.7989328574102471,90,31.518834038000023
+RandomForest,"{'max_depth': 16, 'max_features': 0.6, 'n_estimators': 50}",0.7986727915576167,0.005625097991068362,0.8979347384366646,27,365.85068099099954
+AdaBoost,"{'learning_rate': 1.0, 'n_estimators': 400}",0.7911712428230089,0.004006958374529218,0.7923817311280524,12,160.80310500300038
+GradientBoosting,"{'learning_rate': 0.1, 'n_estimators': 400}",0.8158596352955296,0.005309001554755902,0.8359334009442089,9,203.08379076299934

@@ -1,0 +1,6 @@
+model,win_share_dirichlet_uniform,win_share_base_pm50pct
+DecisionTree,0.1192,0.0398
+GradientBoosting,0.0254,0.0438
+LogReg,0.8212,0.9164
+NaiveBayes,0.0304,0.0
+kNN,0.0038,0.0

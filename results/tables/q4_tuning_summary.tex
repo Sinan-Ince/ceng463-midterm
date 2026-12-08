@@ -1,0 +1,10 @@
+\begin{tabular}{llrrrrr}
+\toprule
+model & best\_params & cv\_f1\_macro & cv\_f1\_std & cv\_train\_f1\_macro & n\_configs & search\_time\_s \\
+\midrule
+DecisionTree & \{'ccp\_alpha': 0.0001, 'criterion': 'gini', 'max\_depth': 8, 'min\_samples\_leaf': 1\} & 0.7924 & 0.0028 & 0.7989 & 90 & 31.5188 \\
+RandomForest & \{'max\_depth': 16, 'max\_features': 0.6, 'n\_estimators': 50\} & 0.7987 & 0.0056 & 0.8979 & 27 & 365.8507 \\
+AdaBoost & \{'learning\_rate': 1.0, 'n\_estimators': 400\} & 0.7912 & 0.0040 & 0.7924 & 12 & 160.8031 \\
+GradientBoosting & \{'learning\_rate': 0.1, 'n\_estimators': 400\} & 0.8159 & 0.0053 & 0.8359 & 9 & 203.0838 \\
+\bottomrule
+\end{tabular}

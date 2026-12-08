@@ -1,0 +1,5 @@
+model_A,model_B,predictions,n,B,sampling_unit,obs_diff_f1,ci95_low,ci95_high,frac_boot_diff_le_0
+GradientBoosting,RandomForest,"OOF (train, 5-fold)",29274,2000,"individual example (row), resampled with replacement, paired",0.017170200299112537,0.013718971633796281,0.021061978733730866,0.0
+GradientBoosting,RandomForest,validation,9758,2000,"individual example (row), resampled with replacement, paired",0.013886123796007399,0.008397295998830758,0.020112157284175126,0.0
+GradientBoosting,LogReg,"OOF (train, 5-fold)",29274,2000,"individual example (row), resampled with replacement, paired",0.03111961242550243,0.027223135532226557,0.03552705137383939,0.0
+GradientBoosting,LogReg,validation,9758,2000,"individual example (row), resampled with replacement, paired",0.026943266317117853,0.02026719299634825,0.03375666706043935,0.0

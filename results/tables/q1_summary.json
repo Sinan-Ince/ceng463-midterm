@@ -1,0 +1,95 @@
+{
+  "n_rows_raw": 48842,
+  "n_exact_duplicates": 52,
+  "n_duplicate_features_conflicting_label": 5,
+  "class_counts": {
+    "<=50K": 37155,
+    ">50K": 11687
+  },
+  "class_share_pos": 0.23928176569346055,
+  "capital_gain_99999": 244,
+  "hours_per_week_99": 137,
+  "age_90": 55,
+  "education_vs_educationnum_one_to_one": true,
+  "corr_numeric": {
+    "age": {
+      "age": 1.0,
+      "fnlwgt": -0.077,
+      "education-num": 0.031,
+      "capital-gain": 0.077,
+      "capital-loss": 0.057,
+      "hours-per-week": 0.072
+    },
+    "fnlwgt": {
+      "age": -0.077,
+      "fnlwgt": 1.0,
+      "education-num": -0.039,
+      "capital-gain": -0.004,
+      "capital-loss": -0.004,
+      "hours-per-week": -0.014
+    },
+    "education-num": {
+      "age": 0.031,
+      "fnlwgt": -0.039,
+      "education-num": 1.0,
+      "capital-gain": 0.125,
+      "capital-loss": 0.081,
+      "hours-per-week": 0.144
+    },
+    "capital-gain": {
+      "age": 0.077,
+      "fnlwgt": -0.004,
+      "education-num": 0.125,
+      "capital-gain": 1.0,
+      "capital-loss": -0.031,
+      "hours-per-week": 0.082
+    },
+    "capital-loss": {
+      "age": 0.057,
+      "fnlwgt": -0.004,
+      "education-num": 0.081,
+      "capital-gain": -0.031,
+      "capital-loss": 1.0,
+      "hours-per-week": 0.054
+    },
+    "hours-per-week": {
+      "age": 0.072,
+      "fnlwgt": -0.014,
+      "education-num": 0.144,
+      "capital-gain": 0.082,
+      "capital-loss": 0.054,
+      "hours-per-week": 1.0
+    }
+  },
+  "fixed_split_sizes": {
+    "train": 29274,
+    "val": 9758,
+    "test": 9758
+  },
+  "fixed_split_pos_rate": {
+    "train": 0.23942747830839653,
+    "val": 0.23939331830293092,
+    "test": 0.23939331830293092
+  },
+  "unseen_categories_in_val": {
+    "workclass": [],
+    "education": [],
+    "marital-status": [],
+    "occupation": [],
+    "relationship": [],
+    "race": [],
+    "sex": [],
+    "native-country": [
+      "Holand-Netherlands"
+    ]
+  },
+  "valid_pipeline_lr": {
+    "cv_f1_macro": 0.7844280143347554,
+    "cv_roc_auc": 0.90746978515633,
+    "val_f1_macro": 0.7856625743962568,
+    "val_roc_auc": 0.9054818514375994
+  },
+  "D1_noise_features_selected_invalid": 0,
+  "D1_noise_features_selected_valid_final": 0,
+  "D2_key_unique_train": 13947
+}

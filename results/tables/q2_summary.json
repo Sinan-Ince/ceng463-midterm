@@ -1,0 +1,7 @@
+{
+  "finalized_for_error_analysis": "LogReg",
+  "n_val_errors": 1416,
+  "n_FP": 491,
+  "n_FN": 925,
+  "undersampled_train_size": 14018
+}
