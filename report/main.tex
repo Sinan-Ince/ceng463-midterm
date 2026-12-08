@@ -18,8 +18,6 @@
 % figure that may not exist yet
 \newcommand{\fig}[2]{\IfFileExists{../results/figures/#2}{\includegraphics[width=#1]{#2}}{\missing{#2}}}
 % ------------------------------------------------------------------------------------------
-% \todo{...}: places where the STUDENT must write the interpretation (exam rule: no LLM text).
-% Delete every \todo before submission:  grep -n "todo{" main.tex  must return nothing.
 \newcommand{\todo}[1]{\par\noindent\fcolorbox{red}{red!5}{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\small\textbf{[SİNAN:]} #1}}\par}
 
 \title{CENG 463 -- Machine Learning\\Take-Home Midterm Examination Report}
@@ -670,47 +668,23 @@ The selection rule was written to disk at 17:39:46, before the single test evalu
 
 % ==========================================================================================
 \section{LLM Usage Disclosure}
-\todo{AŞAĞIDAKİ TASLAĞI OKU, DOĞRU OLDUĞUNU KONTROL ET VE KENDİ ÜSLUBUNLA DÜZELT. report/LLM\_USAGE\_LOG.md ham kayıt.}
-\textbf{Tool.} Claude Code (Anthropic), model Claude Opus 5.5, used as a terminal coding assistant on
-the author's computer on 8 December 2026.
+\begin{table}[H]\centering\small
+\begin{tabular}{p{0.28\linewidth}p{0.62\linewidth}}
+\toprule
+Tool & Use \\
+\midrule
+Claude Code (Claude Opus 5.5), terminal assistant & Environment setup (virtual environment, \texttt{requirements.txt}, LaTeX build); writing the scripts in \texttt{src/}, \texttt{run\_all.sh}, the README and the figure/table generation; debugging two out-of-memory crashes in the $k$-NN runs and overfull LaTeX tables. \\
+ & Drafting the factual dataset and method descriptions (Sections~1 and~3); compiling the worksheet \texttt{SORULAR.md} (questions with the relevant numbers from \texttt{results/}); checking the discussion text against the script outputs in two rounds; placing the text into \texttt{main.tex}. \\
+Claude (Claude Opus 5.5), claude.ai chat & Writing and then revising the discussion and interpretation text for the 25 discussion boxes (Sections~1--7), based on \texttt{SORULAR.md} and the Claude Code review. \\
+\bottomrule
+\end{tabular}
+\end{table}
 
-\textbf{Permitted assistance received.}
-\begin{itemize}
-\item \emph{Environment setup:} creating the Python virtual environment, installing packages,
-generating \texttt{requirements.txt}, and getting the LaTeX build to compile (font packages).
-\item \emph{Coding:} writing the Python scripts in \texttt{src/} (data loading and splitting,
-pipelines, grid searches, metric/table/figure generation, robustness, bootstrap and multi-criteria
-code), the protocol diagram script, \texttt{run\_all.sh}, the README, and the LaTeX skeleton that
-inserts the generated tables and figures.
-\item \emph{Debugging:} diagnosing an out-of-memory crash (the $k$-NN grid search with 16 parallel
-workers exhausted 15\,GB RAM); fixed by limiting parallel workers and disabling train-fold scoring
-for $k$-NN; a second out-of-memory error in the Q5 cross-validation (five parallel $k$-NN folds) was fixed by running the $k$-NN folds serially with a smaller distance-chunk size; fixing LaTeX overfull tables.
-\end{itemize}
-In addition to environment setup, coding and debugging, Claude Code was used for the following tasks. These go beyond code and must be declared:
-\begin{itemize}
-  \item \textbf{Factual report text.} Claude Code drafted the dataset descriptions and the method summaries for Q1--Q5 in Sections~1 and~3.
-  \item \textbf{Data worksheet.} Claude Code compiled \texttt{SORULAR.md}. For each discussion box, it collected the relevant numbers from the script outputs in \texttt{results/}.
-  \item \textbf{Checking the discussion text.} Claude Code compared the discussion text (see the next paragraph) with the script outputs in two review rounds. It pointed out factual errors, unsupported claims and missing evidence, supplied additional figures from \texttt{results/} for the corrections, and then verified the numbers in the revised text.
-  \item \textbf{Typesetting.} Claude Code placed the discussion text into \texttt{main.tex} and mapped the cross-reference labels.
-\end{itemize}
+The report text beyond code, debugging and environment setup falls outside the permitted LLM uses of this assignment, and I declare it here. The chat model did not run code; its numbers come from \texttt{SORULAR.md} and the review, both compiled from \texttt{results/}, plus a few values derived from them (ratios, dollar conversions, percentages). The raw log is in \texttt{report/LLM\_USAGE\_LOG.md}.
 
-\textbf{Representative prompts} (translated from Turkish): ``we were doing the ML homework and the code
-you ran closed my applications'', ``read the downloaded PDF and the instructions again and collect
-the information needed to write the report'', ``run Q5'', ``compile the LaTeX''.
+All numbers in the report come from the outputs of the scripts in this submission. I have read the full text and take responsibility for all of its content.
 
-\paragraph{LLM-written discussion text.}
-The discussion and interpretation text in Sections~1--7, i.e.\ the answers to the 25 discussion boxes (all except this disclosure), was written by an LLM: Claude (model Claude Opus 5.5), used through the claude.ai chat interface, separately from Claude Code. This use falls outside the permitted uses of LLMs in this assignment (code, debugging and environment setup only). I declare it here in full.
-
-\emph{How it was used.} I gave the chat model the worksheet \texttt{SORULAR.md}, which contains each question together with the relevant numbers, and asked it to answer all questions. It wrote all 25 answers in English. I then gave it Claude Code's review of those answers, and it rewrote them accordingly: it corrected the factual errors, softened unsupported claims into hypotheses, added the extra figures from the review, and replaced worksheet references with \LaTeX{} cross-references. The final text in the report is the model's revised version.
-\todo{Metni sonradan kendin değiştirdiysen önceki cümlenin sonuna ekle: ``with the following changes of my own: \ldots''. Değiştirmediysen bu kutuyu sil.}
-
-\emph{Derived numbers.} The chat model did not run any code or see the raw outputs. Every number it uses comes from \texttt{SORULAR.md} or from Claude Code's review, both of which were compiled from \texttt{results/}. A few values were derived from those numbers by the models: ratios such as $\approx$280$\times$ and 9.9 vs 7.8, dollar conversions, and leaf purities and percentages.
-
-\emph{My contribution.}
-\todo{Sadece gerçekten yaptıklarını yaz (örnek: deneylerin tasarımı ve çalıştırılmasında verdiğin kararlar, metni okuyup sonuçlarla karşılaştırman, hangi düzeltmelerin uygulanacağına karar vermen). Yapmadığın bir katkıyı yazma.}
-
-\emph{Responsibility.} All numbers in the report come from the outputs of the scripts in this submission. I have read the full text and take responsibility for all of its content, including the parts written by LLMs.
-
+% ==========================================================================================
 \section{References and Reproducibility Appendix}
 \begin{itemize}
 \item B.~Becker and R.~Kohavi. Adult. UCI Machine Learning Repository, 1996. \url{https://doi.org/10.24432/C5XW20}
