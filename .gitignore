@@ -8,3 +8,5 @@ report/*.out
 report/*.toc
 report/build.log
 *.zip
+report/*.log
+report/missfont.log

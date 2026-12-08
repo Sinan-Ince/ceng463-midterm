@@ -180,12 +180,15 @@ Random Forest & n\_estimators $\in\{50,150,300\}$, max\_depth $\in\{8,16,\text{N
 AdaBoost (stumps) & n\_estimators $\in\{50,100,200,400\}$, learning\_rate $\in\{0.1,0.5,1.0\}$\\
 Gradient Boosting (depth 3) & n\_estimators $\in\{100,200,400\}$, learning\_rate $\in\{0.05,0.1,0.3\}$\\
 Ridge / Lasso (Q3) & $\alpha$: 29 / 28 log-spaced values in $[10^{-3},10^{4}]$ / $[10^{-4},10^{0.5}]$\\
-DT / RF regressor (Q3) & depth $\{4..15\}$, leaf $\{1,5,20,50\}$ / depth $\{10,20,\text{None}\}$, max\_features $\{0.33,1\}$, leaf $\{1,5\}$\\\bottomrule
+DT regressor (Q3) & max\_depth $\in\{4,6,8,10,12,15\}$, min\_samples\_leaf $\in\{1,5,20,50\}$\\
+RF regressor (Q3, 200 trees) & max\_depth $\in\{10,20,\text{None}\}$, max\_features $\in\{0.33,1.0\}$, min\_samples\_leaf $\in\{1,5\}$\\\bottomrule
 \end{tabular}}\end{table}
 \paragraph{Computing environment.} AMD Ryzen 7 6800HS (16 logical cores), 15 GB RAM, no GPU;
 Arch Linux (kernel 7.2), Python 3.14.9, scikit-learn 1.9.1, numpy 2.5.5, pandas 3.1.2, scipy 1.18.1,
-matplotlib 3.11.2 (\texttt{environment.json}). Grid searches use at most 4--6 parallel workers
-because an unbounded k-NN search exhausted the RAM.
+matplotlib 3.11.2 (\texttt{environment.json}). Logistic-regression and Naive-Bayes searches use all 16 cores; $k$-NN
+searches use 4 workers, tree/ensemble searches 6 workers, and the $k$-NN folds in Q5 run serially,
+because unbounded parallel $k$-NN evaluation exhausted the RAM. Total run time of all scripts is
+about 35 minutes.
 
 % ==========================================================================================
 \section{Results and Interpretation}
@@ -396,7 +399,7 @@ are produced by the scripts; no result was typed or edited by hand.
 git clone https://github.com/Sinan-Ince/ceng463-midterm && cd ceng463-midterm
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-./run_all.sh   # all scripts in order (CPU only, ~25 min)
+./run_all.sh   # all scripts in order (CPU only, ~35 min)
 \end{verbatim}
 All tables are regenerated in \texttt{results/tables} (\texttt{.csv} + \texttt{.tex}), figures in
 \texttt{results/figures}, tuned models in \texttt{results/models}.

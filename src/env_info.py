@@ -18,6 +18,6 @@ info = {"os": platform.platform(), "python": sys.version.split()[0], "cpu": cpu(
         "ram_gb": mem, "numpy": numpy.__version__, "pandas": pandas.__version__, "scipy": scipy.__version__,
         "scikit-learn": sklearn.__version__, "matplotlib": matplotlib.__version__,
         "gpu_used": False, "random_seed": 42,
-        "parallelism": "GridSearchCV n_jobs<=6 for heavy models (kNN 4) to stay within RAM"}
+        "parallelism": "LogReg/NB searches n_jobs=-1 (16); kNN 4; trees/ensembles 6; Q5 kNN CV folds serial"}
 (TABLES / "environment.json").write_text(json.dumps(info, indent=2))
 print(json.dumps(info, indent=2))

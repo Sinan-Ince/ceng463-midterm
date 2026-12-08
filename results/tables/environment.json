@@ -11,5 +11,5 @@
   "matplotlib": "3.11.2",
   "gpu_used": false,
   "random_seed": 42,
-  "parallelism": "GridSearchCV n_jobs<=6 for heavy models (kNN 4) to stay within RAM"
+  "parallelism": "LogReg/NB searches n_jobs=-1 (16); kNN 4; trees/ensembles 6; Q5 kNN CV folds serial"
 }

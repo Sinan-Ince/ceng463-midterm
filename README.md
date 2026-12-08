@@ -1,6 +1,7 @@
 # CENG463 Take-Home Midterm - reproducible code
 
 ## Setup
+Tested with Python 3.14.9 on Arch Linux (CPU only). Package versions are pinned in `requirements.txt`.
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
@@ -31,4 +32,4 @@ Every table is saved as both `.csv` and `.tex` in `results/tables/`; figures are
 * The test split is used once, in `q5_selection.py`, after the selection rule is written to `results/tables/q5_frozen_rule.json`.
 
 ## Note on memory
-Grid searches use bounded parallelism (`n_jobs` 4-6). With `n_jobs=-1` on 16 cores the k-NN grid exhausted 15 GB RAM.
+k-NN and tree searches use bounded parallelism (`n_jobs` 4-6) and the k-NN CV folds in Q5 run serially. With `n_jobs=-1` on 16 cores the k-NN grid exhausted 15 GB RAM.
