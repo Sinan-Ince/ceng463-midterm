@@ -10,3 +10,4 @@ report/build.log
 *.zip
 report/*.log
 report/missfont.log
+report/SORULAR.md

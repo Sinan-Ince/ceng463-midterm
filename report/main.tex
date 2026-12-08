@@ -35,8 +35,17 @@
 \newpage
 
 % ==========================================================================================
-\section{Introduction, Research Questions and Datasets}
-\todo{Çalışmanın amacı ve 5 sorunun birbirine nasıl bağlandığı (Q1--Q2--Q4--Q5 aynı sınıflandırma görevi ve sabit bölme, Q3 ayrı regresyon görevi). Araştırma sorularını kendi cümlelerinle 3--5 madde olarak yaz.}
+\section{Introduction, Research Questions and Datasets}\label{sec:datasets}
+% --- S1 ---
+This study builds a single leakage-safe, reproducible evaluation protocol and uses it to compare model families on tabular data, ending with one model chosen by an explicit multi-criteria rule. Q1, Q2, Q4 and Q5 share one classification task (Adult, $>$50K) and one fixed stratified split (29,274 / 9,758 / 9,758), so results from data auditing and preprocessing through model comparison and the final test score are directly comparable. Q3 is a separate regression task (California Housing). It is used to study bias--variance, regularization and residual behaviour, which a continuous target makes visible. Model selection uses Macro-F1 for classification and RMSE for regression.
+
+\begin{itemize}
+  \item \textbf{RQ1:} Which data problems (missing values, duplicates, top-coding, redundant or non-substantive features) threaten validity, and how should they be handled inside the pipeline?
+  \item \textbf{RQ2:} How large is the optimistic bias from invalid procedures (selection, encoding or preprocessing outside the CV folds), and when does it actually matter?
+  \item \textbf{RQ3:} How do linear, probabilistic, instance-based and tree-ensemble classifiers compare on performance, class-wise errors, robustness and cost?
+  \item \textbf{RQ4:} How do model complexity and regularization trade bias against variance in regression?
+  \item \textbf{RQ5:} Which model should be chosen when performance is weighed against robustness, interpretability and cost, and does that choice hold on the untouched test set?
+\end{itemize}
 
 \paragraph{Classification dataset.} UCI Adult (Census Income), OpenML id 1590, extracted from the
 1994 US Census database. Each row is one adult; the binary target \texttt{class} states whether
@@ -52,12 +61,23 @@ and \texttt{native-country} (857; 1.8\%).
 \texttt{AveBedrms}, \texttt{Population}, \texttt{AveOccup}, \texttt{Latitude}, \texttt{Longitude}),
 no missing values, no duplicate rows. The continuous target \texttt{MedHouseVal} is the median house
 value of the block group in units of USD 100{,}000; 965 rows sit at the upper cap 5.00001.
-\todo{Bu veri setlerini neden seçtiğini ve olası etik/temsil sorunlarını kendin yaz.}
+% --- S2 ---
+Adult (1994 US census, 48,842 rows, 23.9\% positive) is a standard benchmark with mixed numeric and categorical features, real missing values, top-coded values and moderate class imbalance. That combination exercises every part of the protocol. California Housing (1990 census, 20,640 block groups) provides a well-understood regression target with strong geographic structure, a censored target and heavy-tailed ratio features. These properties make it a good testbed for bias--variance and residual analysis.
+
+Ethical and representation issues:
+\begin{itemize}
+  \item Adult contains protected attributes (\texttt{race}, \texttt{sex}, \texttt{native-country}). Its base rates differ sharply: Male .304 vs Female .109, and White .254 vs Black .121 and Amer-Indian-Eskimo .117. A model trained on it learns, and can reproduce, the income inequalities of 1994.
+  \item Small groups have few samples, so per-group error estimates are unreliable.
+  \item \texttt{native-country} is 91.3\% United-States, so non-US individuals are barely represented.
+  \item The \$50K threshold is not inflation-adjusted and means something very different today.
+  \item California Housing is aggregated at block-group level. Conclusions about individual households would be an ecological fallacy. House prices in such data may also reflect historical patterns of residential segregation.
+  \item We did no fairness audit. The models are a methodological study and are not fit for real decisions about individuals.
+\end{itemize}
 
 % ==========================================================================================
 \section{Data Audit, Preprocessing and Leakage Controls (Q1)}
 
-\subsection{Dataset audit (Q1a, Q1e)}
+\subsection{Dataset audit (Q1a, Q1e)}\label{sec:q1-audit}
 \begin{table}[H]\centering\caption{Adult dataset audit (missing values, cardinality, ranges, anomalies).}
 \label{tab:q1audit}\wtbl{q1_audit}\end{table}
 Summary counts (from \texttt{q1\_summary.json}): 52 exact duplicate rows, 5 duplicate feature vectors
@@ -66,7 +86,26 @@ with conflicting labels, 244 rows with \texttt{capital-gain}$=99999$, 137 rows w
 \texttt{education-num} are one-to-one.
 \begin{table}[H]\centering\caption{Positive-class rate by sex (potentially sensitive predictor).}
 \tbl{q1_posrate_sex}\end{table}
-\todo{Eksik değerler, duplikatlar, anormal değerler ve sorunlu prediktörler hakkında yorumun. Diğer posrate tabloları: q1\_posrate\_race, q1\_posrate\_relationship, q1\_posrate\_marital-status.}
+% --- S3 ---
+\emph{Missing values.} Missing values occur only in workclass (2,799, 5.7\%), occupation (2,809, 5.8\%) and native-country (857, 1.8\%). Workclass and occupation are missing together: all 1,682 training rows with a missing workclass also lack occupation. Missing values are imputed inside the pipeline rather than dropped. Missingness is informative: the $>$50K rate is .127 in rows with a missing value and .248 in complete rows.
+
+\emph{Duplicates.} We removed 52 exact duplicate rows (48,842 $\rightarrow$ 48,790). Otherwise identical rows could fall into both training and evaluation sets and inflate scores. Five feature vectors appear with conflicting labels, which is a small amount of irreducible label noise.
+
+\emph{Abnormal values.}
+\begin{itemize}
+  \item capital-gain is 91.7\% zero, and 244 rows hold 99999, a top-code sentinel rather than a real amount.
+  \item capital-loss is 95.3\% zero.
+  \item hours-per-week has 137 rows at 99, and age is capped at 90 (55 rows). Both are top-codes.
+  \item These zero-inflated, top-coded distributions are poorly described by a Gaussian (Section~\ref{sec:q1-preproc}).
+\end{itemize}
+
+\emph{Problematic predictors.}
+\begin{itemize}
+  \item fnlwgt is a census sampling weight with 28,523 distinct values. It describes the sampling design rather than the person and should not carry predictive signal; Section~\ref{sec:q4-importance} confirms it creates spurious importance.
+  \item education and education-num map one-to-one, so one of them is redundant.
+  \item relationship and marital-status overlap heavily: Husband (.449) and Wife (.469) correspond to Married-civ-spouse (.446). relationship also encodes sex.
+  \item native-country has 41 levels and is dominated by one value, which yields sparse one-hot columns.
+\end{itemize}
 % HAM SAYILAR: missing: workclass 2799 (5.7%), occupation 2809 (5.8%), native-country 857 (1.8%).
 % duplicates: 52 exact, 5 conflicting-label feature vectors. capital-gain: 91.7% zero, 244x 99999.
 % capital-loss 95.3% zero. hours-per-week: 137x 99. age max 90 (55 rows). fnlwgt 28,523 unique values.
@@ -76,15 +115,25 @@ with conflicting labels, 244 rows with \texttt{capital-gain}$=99999$, 137 rows w
 \subsection{Partitioning: stratified vs.\ random sampling (Q1b)}
 Fixed 60/20/20 stratified split, seed 42, created before any fitting, after removing exact duplicates:
 \textbf{train 29{,}274 / validation 9{,}758 / test 9{,}758}.
-\begin{table}[H]\centering\caption{Class-proportion deviation (percentage points) of each partition from the full data, stratified vs.\ random, for different sample sizes.}
+\begin{table}[H]\centering\caption{Class-proportion deviation (percentage points) of each partition from the full data, stratified vs.\ random, for different sample sizes.}\label{tab:q1_sampling}
 \tbl{q1_split_deviation}\end{table}
 \begin{figure}[H]\centering\fig{.85\textwidth}{q1_split_deviation.pdf}
 \caption{Class-proportion deviation vs.\ sample size.}\end{figure}
-\todo{Sonuç ne gösteriyor? Stratified ve random sampling ne zaman başarısız olabilir?}
+% --- S4 ---
+Table~\ref{tab:q1_sampling} reports the maximum absolute deviation of the class ratio over 200 repetitions per setting. Stratification keeps that deviation much smaller than random sampling at every sample size: $\le$0.002 vs $\le$1.54 percentage points on the full data, $\le$0.60 vs $\le$12.0 at $n=500$, and $\le$3.0 vs $\le$31.0 at $n=100$. The random-sampling deviation grows roughly as $1/\sqrt{n}$. Going from the full data to $n=500$ predicts a factor of $\sqrt{48{,}790/500}\approx 9.9$, and the observed factor is $12.0/1.54\approx 7.8$. For the main 48,790-row split both methods would be acceptable. For small samples, and for CV folds on small data, stratification removes a substantial source of variance in the estimate.
+
+Stratification can still fail in several ways:
+\begin{itemize}
+  \item It balances only the stratified variable. Subgroups such as small race categories or rare occupations can still be unevenly distributed.
+  \item It is impossible when a class has fewer members than there are folds.
+  \item A continuous target must be binned before it can be stratified.
+  \item It does nothing against group dependence (near-duplicates or the same household across splits) or against distribution shift between the sample and deployment.
+\end{itemize}
+Random sampling fails with small $n$ or rare classes. A fold can end up with very few or no positives, which makes F1 unstable or undefined and inflates the variance between folds.
 % HAM SAYILAR (max abs dev, pp): full n: strat <=0.002, random <=1.54 (val).
 % n=500: strat <=0.60, random <=12.0 (test). n=100: strat <=3.0, random <=31.0 (test).
 
-\subsection{Leakage-safe preprocessing pipeline (Q1c)}
+\subsection{Leakage-safe preprocessing pipeline (Q1c)}\label{sec:q1-preproc}
 All transformations are steps of a scikit-learn \texttt{Pipeline}/\texttt{ColumnTransformer} and are
 therefore fitted only on the training split or on the training folds inside cross-validation.
 \begin{table}[H]\centering\caption{Preprocessing per model family.}
@@ -94,14 +143,30 @@ LogReg, k-NN & median imputation + standardisation & 'missing' imputation + one-
 Naive Bayes (Multinomial/Bernoulli) & median imputation + quantile binning + one-hot & as above\\
 Trees, RF, AdaBoost, GB & median imputation (no scaling) & as above\\\bottomrule
 \end{tabular}\end{table}
-\todo{Her model ailesi için hangi dönüşümün neden gerekli/gereksiz olduğunu açıkla.}
+% --- S5 ---
+\begin{itemize}
+  \item \textbf{LogReg and kNN} need scaling. kNN's distances and LogReg's regularization penalty both depend on feature scale, so without it large-range features such as capital-gain dominate. Both also need one-hot encoding, because neither can use nominal categories directly.
+  \item \textbf{Naive Bayes} gets binned and one-hot-encoded numeric features. This turns every feature into counts that MultinomialNB models naturally, and it avoids the Gaussian assumption. The control experiment shows why this matters: GaussianNB on scaled and one-hot features reaches CV F1 .598, against .778 for binned MultinomialNB. Binary indicators and zero-inflated, top-coded numerics are far from normal.
+  \item \textbf{Trees} split on thresholds and are invariant to monotone transformations, so scaling is unnecessary.
+  \item \textbf{All families} get imputation, because no estimator in the pipeline accepts NaN. They also ignore unknown categories at prediction time, so a category level unseen in training cannot crash validation or test.
+\end{itemize}
+All transformations are fitted inside the pipeline, so they only ever see the training part of each fold.
 
 \subsection{Controlled leakage demonstration (Q1d)}
 \begin{table}[H]\centering\caption{Valid vs.\ deliberately \textbf{INVALID} procedures. INVALID rows are for demonstration only.}
 \wtbl{q1_leakage}\end{table}
 \begin{figure}[H]\centering\fig{.85\textwidth}{q1_leakage.pdf}
 \caption{CV vs.\ validation Macro-F1 for valid and invalid procedures.}\end{figure}
-\todo{Her deney (D1, D1b, D2, D3) için geçersiz prosedürün etkisini tabloya dayanarak açıkla (cv\_minus\_val\_f1 sütunu). Görünen iyileşme neden güvenilmez?}
+% --- S6 ---
+In every experiment the validation F1 of the invalid and the valid pipeline is the same. In both procedures the model scored on validation is fitted using training labels only, so the leak can contaminate the CV estimate but not the held-out result. The ``improvement'' therefore exists only in the estimate, not in true generalization, and a selection procedure trusting it would systematically favour leaky pipelines.
+
+\begin{itemize}
+  \item \textbf{D1} (real features + 1,000 noise columns, $n=2{,}000$): feature selection on the full data adds almost nothing (+.001). The real features carry strong signal and get selected regardless, so the leak is harmless here. That does not make the procedure valid.
+  \item \textbf{D1b} (5,000 pure-noise columns): the invalid procedure picks noise columns that happen to correlate with the labels, including the labels of the CV folds. CV reports .583 while validation is .493, a gap of +.090. The valid pipeline reports .484, which is close to its validation score.
+  \item \textbf{D2} (target encoding of a high-cardinality 4-feature key): fitted on all data, each row's encoding contains its own label. The model largely reads the answer, giving CV .891 vs validation .710 (+.181). The valid version is accurate (.708 vs .710).
+  \item \textbf{D3} (scaler and imputer fitted on train+val): the effect is negligible (.785 vs .784). Means and medians estimated from about 29k rows barely change when validation rows are added. Unsupervised leakage is still invalid, and it can be expected to grow with small samples or shift between splits.
+\end{itemize}
+Leakage is most dangerous when signal is weak, features are many, or the leaked quantity is derived from the target.
 % HAM SAYILAR (CV F1 -> val F1, gap): D1 invalid .774->.773 (+.001) vs valid .775 (+.002).
 % D1b invalid .583->.493 (+.090) vs valid .484 (-.009)  [pure noise: invalid CV looks above chance].
 % D2 invalid .891->.710 (+.181) vs valid .708 (-.001). D3 invalid .785 vs valid .784 (~0).
@@ -109,7 +174,16 @@ Trees, RF, AdaBoost, GB & median imputation (no scaling) & as above\\\bottomrule
 \subsection{Experimental protocol and failure modes (Q1e)}
 \begin{figure}[H]\centering\fig{\textwidth}{q1_protocol.pdf}
 \caption{Experimental protocol.}\end{figure}
-\todo{Kod hatasız çalışsa bile sonuçları geçersiz kılabilecek en az 3 hata modunu kendin belirle ve açıkla.}
+% --- S7 ---
+Code can run without errors and still produce invalid results in at least these ways:
+\begin{enumerate}
+  \item \textbf{Leakage through preprocessing, feature selection or target encoding fitted outside the folds.} Mitigation: every transformation lives inside the pipeline and is fitted per fold.
+  \item \textbf{Duplicates or near-duplicates across splits}, which turn memorization into apparent generalization. Mitigation: exact duplicates were removed before splitting. This is only a partial safeguard, because near-duplicates were not removed and may still be spread across the splits.
+  \item \textbf{Test-set reuse.} Looking at test results and then changing the model turns the test set into a validation set. Mitigation: the split is done first, the selection rule is written to disk before the single test evaluation (Section~\ref{sec:q5-test}), and the test set is used once.
+  \item \textbf{Over-using the validation set.} Many comparisons on the same validation set slowly overfit it (Section~\ref{sec:limitations}).
+  \item \textbf{Wrong metric for an imbalanced problem.} Accuracy rewards the majority class (Dummy accuracy is .761). Mitigation: Macro-F1 for selection, with per-class recall reported.
+  \item \textbf{Non-determinism and inconsistent splits.} Comparing models on different splits or seeds confounds model differences with sampling noise. Mitigation: one fixed split and seed 42 everywhere.
+\end{enumerate}
 
 % ==========================================================================================
 \section{Methods and Experimental Design (Q1--Q5)}
@@ -193,7 +267,7 @@ about 35 minutes.
 % ==========================================================================================
 \section{Results and Interpretation}
 
-\subsection{Q2: Classification algorithms}
+\subsection{Q2: Classification algorithms}\label{sec:q2-imbalance}
 \begin{table}[H]\centering\caption{Q2 tuning summary (5-fold CV Macro-F1 on the training split).}
 \wtbl{q2_tuning_summary}\end{table}
 \begin{table}[H]\centering\caption{Q2 validation metrics.}\tbl{q2_val_metrics}\end{table}
@@ -202,7 +276,21 @@ about 35 minutes.
 \caption{Validation confusion matrices.}\end{figure}
 \begin{figure}[H]\centering\fig{.9\textwidth}{q2_roc_pr.pdf}
 \caption{Validation ROC and precision--recall curves.}\end{figure}
-\todo{Modelleri karşılaştır; tuning gridlerinden (Ek A) hiperparametrelerin etkisi; GaussianNB temsil kontrolünün sonucu; bu veri için en faydalı metrik hangisi ve neden?}
+% --- S8 ---
+\emph{Overall.} LogReg is best on CV (.785) and validation (F1 .787, ROC-AUC .906, PR-AUC .767). It is followed by MultinomialNB (.778 / .773) and kNN (.773 / .770). The differences are small, about .01--.015 F1. All models are far above Dummy (.432).
+
+\emph{Hyperparameters.}
+\begin{itemize}
+  \item \textbf{LogReg:} strong regularization underfits (C=.001 gives .726). Performance plateaus from C$\approx$.1 (.783--.785). \texttt{class\_weight=balanced} lowers Macro-F1 at the 0.5 threshold (.774) because it trades precision for recall (Section~\ref{sec:q2-imbalance}).
+  \item \textbf{NB:} Multinomial (.778) beats Bernoulli (.762). More bins help (5 $\rightarrow$ .763, 20 $\rightarrow$ .778), and 20 is the grid's upper limit, so finer binning might help further. alpha hardly matters (.777--.778) because counts are large.
+  \item \textbf{kNN:} k=5 scores lower (.764). Since no train score was computed, this cannot be shown directly to be overfitting. It is, however, consistent with a small k giving a noisier, higher-variance estimate. The score plateaus for k=15--51 (.773) and drops slightly at k=101 (.769). The effects of distance weighting and of p are negligible ($\le$.003).
+\end{itemize}
+
+\emph{GaussianNB control.} GaussianNB reaches only .598. Its per-feature normality assumption is badly violated by binary one-hot columns and by zero-inflated, top-coded numerics. Binning is not optional for NB on this data.
+
+\emph{Metric.} Accuracy is misleading: Dummy reaches .761 without identifying a single $>$50K person. ROC-AUC measures ranking quality independent of threshold but looks optimistic under imbalance. PR-AUC is the most informative single metric for the minority class, since its baseline equals the base rate (.239). Macro-F1 is our selection metric because it weights both classes equally at the operating threshold.
+
+Per-class recall shows a trade-off hidden by the averages: NB has the highest $>$50K recall (.766 vs about .60 for LogReg and kNN) but lower precision. Cost also separates the models: kNN prediction takes 3.7\,s, about 280$\times$ slower than LogReg (.013\,s).
 % HAM SAYILAR: CV F1: LogReg .785 (C=10, cw=None), MultinomialNB .778 (alpha=1, 20 bins),
 % kNN .773 (k=15, uniform, p=2), GaussianNB .598, Dummy .432.
 % VAL: acc/F1/ROC-AUC/PR-AUC: LogReg .855/.787/.906/.767; NB .819/.773/.896/.738;
@@ -211,24 +299,54 @@ about 35 minutes.
 
 \paragraph{Class imbalance (Q2d).}\mbox{}\par
 \begin{table}[H]\centering\caption{Class-wise errors under imbalance interventions (validation).}\wtbl{q2_imbalance}\end{table}
-\todo{class\_weight=balanced ve undersampling, sınıf bazlı hataları nasıl değiştirdi? Aggregate accuracy önemli hataları gizleyebilir mi?}
+% --- S9 ---
+Both reweighting and undersampling make the model label more examples as $>$50K. The positive (minority) decision region expands into territory previously assigned to the majority class.
+
+\begin{itemize}
+  \item \textbf{LogReg balanced:} $>$50K recall rises from .604 to .838, and missed high earners (FN) fall from 925 to 378. False positives triple (491 $\rightarrow$ 1,469), so total errors rise (1,416 $\rightarrow$ 1,847). Accuracy drops from .855 to .811 and Macro-F1 slightly (.787 $\rightarrow$ .773).
+  \item \textbf{LogReg undersampled:} nearly identical to balanced (recall .833, F1 .772), while discarding most negative training rows.
+  \item \textbf{NB undersampled:} recall .766 $\rightarrow$ .865, F1 .773 $\rightarrow$ .757.
+  \item \textbf{kNN undersampled:} pays the most (F1 .770 $\rightarrow$ .742). One plausible explanation is that removing negatives distorts the local neighbourhoods kNN relies on.
+\end{itemize}
+
+Accuracy does hide important errors. Dummy reaches .761 accuracy with zero $>$50K recall. The tuned LogReg has higher accuracy than the balanced one but misses 547 more high earners. Which variant is better depends on the relative cost of FN and FP. If missing a positive is expensive, the balanced model is preferable despite its lower accuracy. The same trade-off could be obtained more cleanly by tuning the decision threshold on training/OOF predictions instead of reweighting.
 % HAM SAYILAR (val): LogReg as tuned acc .855 F1 .787 rec>50K .604 FP 491 FN 925;
 % balanced: acc .811 F1 .773 rec>50K .838 FP 1469 FN 378; undersampled: .811/.772/.833.
 % NB undersampled rec>50K .865 (from .766); kNN undersampled .839 (from .596). Dummy acc .761, rec>50K 0.
 
 % ------------------------------------------------------------------------------------------
-\subsection{Q3: Numerical regression}
-\begin{table}[H]\centering\caption{California Housing audit.}\wtbl{q3_audit}\end{table}
+\subsection{Q3: Numerical regression}\label{sec:q3-ridge}\label{sec:q3-residuals}\label{sec:q3-biasvar}
+\begin{table}[H]\centering\caption{California Housing audit.}\label{tab:q3_audit}\wtbl{q3_audit}\end{table}
 \begin{figure}[H]\centering\fig{\textwidth}{q3_audit.pdf}
 \caption{Target distribution, correlation matrix, correlated predictor pair.}\end{figure}
-\todo{Eksik veri, hedef dağılımı (tavan değeri: q3\_summary.json), yüksek korelasyonlu çiftler (q3\_summary.json: top\_corr\_pairs) ve aykırı değerler (n\_outliers\_3IQR sütunu) hakkında yorumun.}
+% --- S10 ---
+\begin{itemize}
+  \item \textbf{Missing values and duplicates:} none, so no imputation is needed.
+  \item \textbf{Target:} censored at 5.00001 (\$500k), with 965 rows (about 4.7\%) at the ceiling. The true values of these districts are unknown and higher. A model trained on them learns to under-predict expensive districts, and error metrics understate the true error there (Section~\ref{sec:q3-residuals}).
+  \item \textbf{Correlations:}
+  \begin{itemize}
+    \item Latitude--Longitude ($-$.925) reflects California's diagonal coastline. The two features act together as a location code.
+    \item AveRooms--AveBedrms (.848) is close to collinearity and makes the individual linear coefficients hard to interpret (Section~\ref{sec:q3-ridge}).
+    \item MedInc--AveRooms (.327) is moderate.
+  \end{itemize}
+  \item \textbf{Outliers:} the per-household ratio features (AveRooms, AveBedrms, AveOccup) are heavy-tailed, and Population (an absolute count) is strongly right-skewed. The \texttt{n\_outliers\_3IQR} column of Table~\ref{tab:q3_audit} gives the counts. Extreme ratios arise when a district has very few households. Validation row 1914, for example, has AveRooms 141.9 with a population of 30. Such rows are likely genuine (for instance vacation or institutional areas) rather than errors, so we keep them. They matter little for trees but strongly affect linear and especially polynomial models (Section~\ref{sec:q3-biasvar}).
+\end{itemize}
 % HAM SAYILAR: no missing, 0 duplicates; 965 rows at cap 5.00001. corr: Lat-Long -.925,
 % AveRooms-AveBedrms .848, MedInc-AveRooms .327. 3*IQR outlier counts: see n_outliers_3IQR column.
 \begin{table}[H]\centering\caption{Q3 CV tuning (RMSE, USD 100k).}\wtbl{q3_tuning}\end{table}
 \begin{table}[H]\centering\caption{Q3 training and validation MAE / RMSE / $R^2$ (target in USD 100k; val\_MAE\_USD in dollars).}\wtbl{q3_val_metrics}\end{table}
 \begin{figure}[H]\centering\fig{\textwidth}{q3_complexity.pdf}
 \caption{Complexity curves (tree depth, polynomial degree) and learning curves.}\end{figure}
-\todo{Bias--variance çerçevesinde: hangi derinlik/derecede underfitting, hangisinde overfitting? Train--val farkı nasıl değişiyor? Learning curve'ler daha fazla veriyle ne beklediğini gösteriyor?}
+% --- S11 ---
+\emph{Tree depth.} Depths 1--3 underfit: train and validation RMSE are both high and close (.953/.964, .782/.804), which is high bias. Validation RMSE is minimal at depth 9 (.636). From depth 12 on, train error keeps falling to .061 at depth 20 while validation rises to .698. The tree memorizes the training noise, which is high variance.
+
+\emph{Polynomial degree.} Degree 1 is best (.728). From degree 2 on, validation RMSE explodes (.955, 1,468.9, 59,809) while train RMSE still decreases (.717 $\rightarrow$ .532). This is extreme variance. High-order terms of heavy-tailed features (AveOccup, Population, AveRooms) produce huge values for the outlying validation rows, and the unregularized fit extrapolates wildly.
+
+\emph{Learning curves.}
+\begin{itemize}
+  \item \textbf{RF} improves steadily from .633 (619 rows) to .496 (12,384 rows) and is still falling. With a train RMSE of .194 against a validation RMSE of .496, the remaining error is dominated by variance, so more data would still help.
+  \item \textbf{Ridge} is unstable with little data (5.78 at 619 rows, 4.90 at 1,238), as a few outliers dominate small samples. It converges to .728 from about 2,500 rows. Its training RMSE stays near .72, so the train/val gap has closed at a high error level. This is high bias: more data will not help, and only a more flexible model or better features will.
+\end{itemize}
 % HAM SAYILAR: tree depth: val RMSE min .636 at depth 9 (train .495); depth 1: .953/.964;
 % depth 20: train .061, val .698. poly degree val RMSE: 1 .728, 2 .955, 3 1468.9, 4 59809 (train .717->.532).
 % learning curve: RF val .633 (619 rows) -> .496 (12,384); Ridge val 5.78 (619) -> .728 (>=2,476 rows stable).
@@ -236,49 +354,126 @@ about 35 minutes.
 \caption{Ridge and Lasso coefficient paths and CV error vs.\ $\alpha$ (dashed: CV-selected $\alpha$).}\end{figure}
 \begin{table}[H]\centering\caption{Standardised coefficients: OLS vs.\ tuned Ridge vs.\ tuned Lasso.}\tbl{q3_coefficients}\end{table}
 \begin{table}[H]\centering\caption{Bootstrap stability (50 resamples) of the correlated pair AveRooms/AveBedrms.}\tbl{q3_corr_coef_stability}\end{table}
-\todo{Seçilen alfaları ve Ridge/Lasso/OLS katsayılarını karşılaştır; yollardaki shrinkage ve sparsity farkı (q3\_lasso\_sparsity); korelasyonlu çift AveRooms/AveBedrms'in katsayılarına ve stabilitesine etkisi.}
+% --- S12 ---
+The selected alphas are small (Ridge 1.0, Lasso 0.00046), and the three models have identical CV RMSE (.7184). With $n=12{,}384$ and $p=8$ the OLS estimate is already well determined. The Ridge loss sums squared errors over 12,384 observations, so a penalty with $\alpha=1$ is negligible next to it. Regularization has nothing to fix here. The standardized coefficients of OLS, Ridge and Lasso are practically the same (MedInc .86, Latitude $-$.89, Longitude $-$.86, AveRooms $-$.28, AveBedrms +.31, HouseAge .12, Population $-$.01, AveOccup $-$.03).
+
+\emph{Shrinkage vs sparsity.} Ridge's L2 penalty shrinks all coefficients smoothly toward zero but never makes them exactly zero. Lasso's L1 penalty sets coefficients exactly to zero as $\alpha$ grows, so it performs feature selection. Along the Lasso path, Population drops out first ($\alpha=.01$), then AveRooms ($\alpha=.032$), then AveBedrms and AveOccup ($\alpha=.046$), then Longitude ($\alpha=.068$). Only one feature remains for $\alpha=.2$--$.7$, and none from $\alpha\ge1$.
+
+\emph{Correlated pairs.}
+\begin{itemize}
+  \item Latitude and Longitude both get large negative weights. Together they encode coast vs inland, and neither is meaningful alone.
+  \item The AveRooms/AveBedrms pair shows sign changes. On its own, AveRooms correlates positively with the target (+.152) but receives a negative coefficient. AveBedrms is almost uncorrelated, slightly negatively ($-$.047), on its own but receives a positive coefficient. With the other feature held fixed, the pair works as a contrast: more rooms that are not bedrooms means larger, more valuable homes. Neither coefficient can be read in isolation.
+  \item The 50-sample bootstrap shows the signs are stable at this $n$ (AveRooms $-$.27 $\pm$ .035, AveBedrms +.29 $\pm$ .032, same in all three models). The coefficients should still be read jointly, not causally.
+  \item The Lasso path shows the typical L1 behaviour for correlated features. AveRooms is removed very early ($\alpha=.032$) while its partner AveBedrms survives a little longer, and within the location pair Latitude outlives Longitude. When two features carry overlapping information, L1 tends to keep one of them and drop the other.
+\end{itemize}
 % HAM SAYILAR: best alpha Ridge 1.0, Lasso 4.6e-4; CV RMSE OLS .7184, Ridge .7184, Lasso .7184.
 % Lasso nonzero coef: 8 up to alpha .007, 7 at .01, 4 at .046, 1 at .2-.7, 0 at >=1.
 % AveRooms coef ~ -.27 (sd .035), AveBedrms ~ +.29 (sd .032) for OLS/Ridge/Lasso; MedInc .86, Lat -.89, Long -.86.
 \begin{figure}[H]\centering\fig{.9\textwidth}{q3_residuals.pdf}
 \caption{Predicted vs.\ actual and residuals vs.\ predicted (Ridge and best model).}\end{figure}
-\begin{table}[H]\centering\caption{Ten largest validation residuals of the best model.}\wtbl{q3_large_residuals}\end{table}
+\begin{table}[H]\centering\caption{Ten largest validation residuals of the best model.}\label{tab:q3_large_residuals}\wtbl{q3_large_residuals}\end{table}
 \begin{table}[H]\centering\caption{Residuals for capped vs.\ uncapped targets.}\tbl{q3_residual_by_cap}\end{table}
-\todo{MAE/RMSE/R$^2$ yorumu (birim: hedef USD 100k cinsinden). En az 5 büyük rezidüeli incele: ortak özellikleri ne? Rezidü grafikleri ve q3\_residual\_by\_cap ne gösteriyor?}
+% --- S13 ---
+\emph{Metrics.} The target is measured in units of \$100k.
+\begin{itemize}
+  \item \textbf{Linear models:} MAE .533 means a typical error of about \$53,300. RMSE .728 (about \$72,800) and $R^2$ .614 mean 61\% of the variance is explained.
+  \item \textbf{RF} is best: MAE .339 (about \$33,900), RMSE .496 (about \$49,600), $R^2$ .821. Its train $R^2$ of .972 shows some overfitting, but it still generalizes best.
+  \item \textbf{Dummy} baseline: $R^2$ 0 and MAE about \$92,500.
+\end{itemize}
+RMSE is clearly larger than MAE for every model, so a minority of large errors dominates the squared loss.
+
+\emph{Large residuals} (Table~\ref{tab:q3_large_residuals}; residual = true $-$ predicted; RF predictions unless stated otherwise).
+\begin{enumerate}
+  \item \textbf{Capped targets as a group (validation $n=207$).} The mean residual is +.698, meaning these districts are under-predicted by about \$70k on average. All other rows have a mean residual of $-$.041 and a mean absolute residual of .320. Five of the ten largest residuals are capped rows.
+  \item \textbf{Row 20443} is at the cap with a moderate median income (3.34). Its recorded value is the ceiling, so its true value, and therefore its true error, is at least as large as shown. Income alone gives the model no reason to predict a top-value district.
+  \item \textbf{Row 89:} MedInc 1.24 and a true value of 5.0 (capped). RF predicts 1.36 and Ridge 1.54. Both models lean heavily on income, so a low-income, high-value district falls outside what the features can express.
+  \item \textbf{Row 489} is not capped but is close (true 4.90) and is predicted at 1.68, an under-prediction of about \$322k. Large under-prediction is therefore not only a censoring artefact. Some high-value districts are simply not identifiable from these eight features.
+  \item \textbf{Row 16556} has HouseAge 6 and a population of 69 (true 4.75, predicted 1.76). It is a very new, very small district. One possible explanation is a small upscale development whose few households make the aggregate features noisy and unrepresentative.
+  \item \textbf{Row 15705} lies at San Francisco coordinates and has a true value of .875 against a prediction of 3.64. This is a large over-prediction. The model appears to have learned that this location means high value and does not capture a local low-value exception.
+  \item \textbf{Row 1914} (AveRooms 141.9, population 30) lies far outside the training distribution of the ratio features, which makes its prediction an extrapolation.
+\end{enumerate}
+
+\emph{Patterns.} The residuals are heteroscedastic. RF's mean absolute residual rises across prediction quartiles (.188 / .280 / .384 / .504), so errors grow with predicted value. They are also systematically positive at the cap, a censoring effect. Possible fixes:
+\begin{itemize}
+  \item Treat the cap explicitly, with a censored-regression model or a separate indicator.
+  \item Model log value, which would also reduce the heteroscedasticity.
+  \item Add richer location features. We did not run a spatial residual analysis, so their benefit is a hypothesis.
+\end{itemize}
 % HAM SAYILAR (val): Dummy MAE .925 RMSE 1.172 R2 .000; OLS .533/.728/.614; Ridge .533/.728/.614;
 % Lasso .533/.728/.614; Tree .417/.618/.722; RF .339/.496/.821 (MAE ~ USD 33,900; train R2 .972).
 % residuals: capped targets n=207 mean residual +.698; uncapped n=3921 mean -.041 (abs .320).
 % top-10 residuals: 5 of 10 capped at 5.00001; row 1914 AveRooms 141.9, Population 30; row 15705 overpredicted (.875 vs 3.64).
 
 % ------------------------------------------------------------------------------------------
-\subsection{Q4: Decision trees, bagging and boosting}
+\subsection{Q4: Decision trees, bagging and boosting}\label{sec:q4-tree}\label{sec:q4-rf}\label{sec:q4-importance}
 \begin{table}[H]\centering\caption{Q4 tuning summary (5-fold CV).}\wtbl{q4_tuning_summary}\end{table}
 \begin{table}[H]\centering\caption{Gini vs.\ entropy (best configuration of each criterion).}\wtbl{q4_dt_criterion}\end{table}
 \begin{figure}[H]\centering\fig{.6\textwidth}{q4_dt_depth.pdf}
 \caption{Decision tree train vs.\ CV Macro-F1 against depth.}\end{figure}
 \begin{figure}[H]\centering\fig{\textwidth}{q4_small_tree.pdf}
 \caption{Depth-3 decision tree (text version: \texttt{q4\_small\_tree.txt}).}\end{figure}
-\todo{Gini vs entropy farkı; küçük ağaçta (q4\_small\_tree.txt) en az 3 karar yolunu kendin yorumla.}
+% --- S14 ---
+Gini and entropy produce almost the same tree quality (CV .792 vs .790). Both choose depth 8 and ccp .0001 and differ only in minimum leaf size. The two impurity measures are monotonically related and usually rank candidate splits the same way. Gini is slightly cheaper because it needs no logarithm. On this data the criterion is not an important hyperparameter compared with depth or pruning.
+
+The best tree has 60 leaves. The depth-3 tree (validation F1 .759) is readable and loses only about .03 F1. Its decision paths (leaf counts are [$\le$50K, $>$50K] in the training set):
+\begin{itemize}
+  \item \textbf{Not married, capital-gain $\le$ 7,073, education-num $\le$ 13.5 $\rightarrow$ $\le$50K.} This is the largest leaf, at [14,231, 527], so 96.4\% are $\le$50K. Across all unmarried training rows the $>$50K rate is only 6.3\% (992/15,843). Unmarried people without capital income are almost all low earners, which is why the model rarely errs here.
+  \item \textbf{Not married, capital-gain $>$ 7,073, age $>$ 21 $\rightarrow$ $>$50K} [6, 261]. Sizeable capital gains alone are an almost certain indicator of high income.
+  \item \textbf{Married, education-num $>$ 11.5, capital-gain $\le$ 5,095 $\rightarrow$ $>$50K} [1,295, 2,449], only about 65\% pure. Education beyond high school pushes married people over the line, but this is the most uncertain leaf and the source of many errors (Section~\ref{sec:q2-error}).
+  \item \textbf{Married, education-num $\le$ 11.5, capital-gain $\le$ 5,095 $\rightarrow$ $\le$50K} [6,107, 2,492], about 71\% pure. Even among the less educated, marriage raises the $>$50K share to about 29\%, compared with 6.3\% for all unmarried rows.
+\end{itemize}
+Overall, the tree uses marital status as the first split and capital-gain as a near-decisive override, matching the importance rankings in Section~\ref{sec:q4-importance}.
 % HAM SAYILAR: best DT gini depth 8, leaf 1, ccp 1e-4: CV F1 .792 (std .003), train .799.
 % gini vs entropy best: see q4_dt_criterion. depth-3 tree val F1 .759 (106 one-hot features). Paths: results/tables/q4_small_tree.txt
 \begin{figure}[H]\centering\fig{\textwidth}{q4_rf_behaviour.pdf}
 \caption{Random forest: CV Macro-F1 and train--CV gap vs.\ number of trees.}\end{figure}
 \begin{table}[H]\centering\caption{Tree correlation vs.\ max\_features (100 trees, validation).}\tbl{q4_rf_tree_correlation}\end{table}
-\todo{Bagging ve rastgele özellik seçimi varyansı ve ağaç korelasyonunu nasıl etkiliyor? Tabloya dayanarak açıkla.}
+% --- S15 ---
+The tree-correlation experiment uses 100 unpruned trees, not the tuned RF, and evaluates them on validation. These trees reach train F1 .9999. They fit their bootstrap sample almost perfectly and are therefore high-variance estimators. A single tree reaches only about .73--.75 validation F1. Averaging 100 of them raises this to about .79--.80, roughly +.05. This is the variance reduction from bagging. The variance of an average of $B$ trees with pairwise correlation $\rho$ is $\rho\sigma^2 + (1-\rho)\sigma^2/B$, so as $B$ grows only the correlated part $\rho\sigma^2$ remains.
+
+Random feature subsampling lowers $\rho$, from .533 with all features to .494 with sqrt. It also weakens the individual trees, whose F1 falls from .747 to .734. max\_features=1.0 is plain bagging with no feature randomness, and it is marginally the best forest here (.796 vs .788 for sqrt). On this data the loss in individual strength outweighs the gain from decorrelation. A plausible reason is that a few dominant features (marital-status, capital-gain, education-num) carry most of the signal, and hiding them from many splits costs more than the extra diversity gains.
+
+This seems to contradict the tuned RF, where CV selected max\_features .6 (depth 16). The difference between .6 and 1.0 in the correlation experiment is only .003. That experiment also uses unpruned trees and validation, whereas the tuning used depth-limited trees and CV. A difference of this size is within the noise of either estimate, so the two results do not really conflict.
+
+The best value of 50 trees sits at the lowest grid value because the curve had already plateaued. For depth 16 and max\_features .6, CV F1 is .7987, .7983 and .7984 at 50, 150 and 300 trees. Adding trees does not overfit, it only makes the forest converge. The train/CV gap (.898 vs .799) reflects deep individual trees, not too many trees.
 % HAM SAYILAR: best RF depth 16, max_features .6, 50 trees: CV .799, train .898 (val .800, train .887).
 % tree corr (100 trees, deep): sqrt .494, .3 .518, .6 .525, 1.0 .533; single-tree val F1 .734-.747 -> forest .788-.796; train F1 .9999.
 % NOTE: best n_estimators=50 is the grid's LOWER edge.
 \begin{figure}[H]\centering\fig{\textwidth}{q4_boosting_curves.pdf}
 \caption{AdaBoost and Gradient Boosting: Macro-F1 vs.\ number of estimators for several learning rates.}\end{figure}
 \begin{table}[H]\centering\caption{Boosting curves summary (validation used for analysis only, not tuning).}\wtbl{q4_boosting_curves}\end{table}
-\todo{Boosting (sıralı) ile bagging (bağımsız) farkını grafiğe dayanarak açıkla; learning rate ve n\_estimators etkisi.}
+% --- S16 ---
+Bagging trains independent trees and averages them. In our RF, adding trees left CV F1 flat (.7987 / .7983 / .7984 at 50 / 150 / 300 trees, Section~\ref{sec:q4-rf}). Boosting fits each new learner to the errors of the current ensemble. It reduces bias step by step, but it can eventually fit noise, so its curve can peak and then decline.
+
+\begin{itemize}
+  \item \textbf{GB, lr 1.0:} peaks at .813 after 87 estimators and falls to .790 at 400, with train F1 rising to .902. This is the overfitting signature.
+  \item \textbf{GB, lr .3:} peaks later (.818 at 207) and degrades only mildly (.813 at 400).
+  \item \textbf{GB, lr .1 and .05:} still rising at 400 (.814, .810). Each step makes smaller corrections, so more estimators are needed but overfitting comes later and more gently.
+\end{itemize}
+
+Learning rate and n\_estimators therefore trade off: a smaller lr needs more estimators but usually generalizes as well or better. CV selected GB lr .1 with $n=400$ (.816) and AdaBoost lr 1.0 with $n=400$ (.791). Both sit at the upper grid limit, so a larger grid, or early stopping, might find slightly better settings. AdaBoost improves slowly at small learning rates (.746 at lr .05) and reaches its best value (.793) only at lr 1.0 after 366 estimators. One possible explanation is that its sample reweighting needs large steps to make progress within 400 rounds.
 % HAM SAYILAR (val, staged): AdaBoost lr .05 .746, .1 .765, .3 .781, 1.0 .793 (peak at 366). GB lr .05 .810, .1 .814 (still rising at 400),
 % .3 .818 peak at 207 then .813 at 400 (train .865), 1.0 peak .813 at 87 -> .790 at 400 (train .902).
 % CV best: AdaBoost lr 1.0 n=400 .791; GB lr .1 n=400 .816. NOTE: n=400 is the grid's UPPER edge for both.
 \begin{table}[H]\centering\caption{Validation comparison: Macro-F1, accuracy, training and inference time.}\wtbl{q4_comparison}\end{table}
 \begin{figure}[H]\centering\fig{\textwidth}{q4_importance.pdf}
 \caption{Built-in impurity importance vs.\ permutation importance on validation.}\end{figure}
-\todo{Built-in ve permutation importance sıralarını karşılaştır (q4\_importance tablosu). Feature importance'ın yanıltıcı olabileceği en az 2 durumu kendi verindeki örneklerle açıkla.}
+% --- S17 ---
+GB has the best validation F1 (.814) and accuracy (.872). Its training time is 16.1\,s, about 55$\times$ LogReg's 0.29\,s, though its prediction cost is low (4.2\,ms per 1,000 rows). RF (.800) and AdaBoost (.792) fall in between, and AdaBoost has the slowest prediction (23.9\,ms). DT and LogReg are within .002 F1 of each other and are the cheapest models.
+
+\emph{Rankings.} All models agree on the core signal: marital-status, capital-gain, education-num, then age and capital-loss. Two disagreements stand out:
+\begin{itemize}
+  \item \textbf{fnlwgt in RF:} fifth by built-in importance but 13th by permutation, where permuting it changes F1 by only $-$.0001. Impurity-based importance is biased toward continuous, high-cardinality features. With 28,523 distinct values, fnlwgt offers many split points that reduce training impurity by fitting noise, and this does not carry over to held-out data.
+  \item \textbf{AdaBoost:} built-in importance puts capital-gain and capital-loss first, while permutation puts marital-status and education-num first. AdaBoost's built-in importance is weighted by the learners' weights rather than by how much each feature changes held-out predictions. One possible explanation is that a few highly weighted learners split on the rare large capital values.
+\end{itemize}
+
+\emph{When importance misleads.}
+\begin{enumerate}
+  \item \textbf{High cardinality and noise:} impurity importance is computed on training data and rewards features that allow many splits, as with fnlwgt.
+  \item \textbf{Correlated features:} relationship and marital-status, and education and education-num, share the same information. Built-in importance splits the credit arbitrarily between them. Permuting one leaves the other intact, so permutation importance underestimates both.
+  \item \textbf{Encoding:} built-in importance here is a sum over one-hot columns, while permutation acts on the original column. Many-level features accumulate importance from many small columns.
+  \item \textbf{Not causation:} a high score means the model uses a feature, not that the feature causes income. relationship, for example, partly encodes sex.
+\end{enumerate}
 % HAM SAYILAR: see q4_importance.csv (builtin_rank vs perm_rank per model). Val comparison:
 % F1/acc/train s/infer ms per 1k: LogReg .787/.855/0.29/2.1; DT .785/.858/0.27/1.5; RF .800/.864/8.2/4.3;
 % AdaBoost .792/.861/9.1/23.9; GB .814/.872/16.1/4.2.
@@ -286,26 +481,55 @@ about 35 minutes.
 % ==========================================================================================
 \section{Error Analysis, Robustness, Uncertainty and Limitations}
 
-\subsection{Error analysis (Q2e)}
-\begin{table}[H]\centering\caption{Misclassified validation examples of the finalised LogReg model (5 confident FP, 5 confident FN, 6 borderline).}
+\subsection{Error analysis (Q2e)}\label{sec:q2-error}
+\begin{table}[H]\centering\caption{Misclassified validation examples of the finalised LogReg model (5 confident FP, 5 confident FN, 6 borderline).}\label{tab:q2_error_examples}
 \wtbl{q2_error_examples}\end{table}
 \begin{table}[H]\centering\caption{Validation error rate by input characteristic.}\wtbl{q2_error_by_group}\end{table}
 \begin{figure}[H]\centering\fig{.6\textwidth}{q2_proba_hist.pdf}
-\caption{Predicted probability distribution per true class.}\end{figure}
-\todo{En az 10 hatalı örneği tablolardan incele, hata desenlerini kategorilere ayır, girdi özellikleriyle ilişkilendir (q2\_error\_by\_group) ve test etiketlerine bakmadan somut iyileştirmeler öner.}
+\caption{Predicted probability distribution per true class.}\label{fig:q2_proba_hist}\end{figure}
+% --- S18 ---
+LogReg makes 1,416 validation errors (491 FP, 925 FN). We inspected 16 of them in three categories (Table~\ref{tab:q2_error_examples}, Figure~\ref{fig:q2_proba_hist}).
+
+\begin{enumerate}
+  \item \textbf{Confident false positives (5 cases, $p(>$50K$)$ .97--1.0).} All are male, four are husbands, and all work in Exec-managerial or Prof-specialty. Four work 60--90 hours per week, two have capital gains of \$34--41k and two have capital losses. They match the $>$50K profile on every feature. These are either label noise or people who really are just below the threshold; the features cannot separate them from true positives.
+  \item \textbf{Confident false negatives (5 cases, $p(>$50K$) < .01$).} All are aged 22--27 and never married, four are ``Own-child'', and none has capital gains. One has occupation, workclass and country missing. They earn $>$50K despite matching a profile that is 96\% $\le$50K in training (Section~\ref{sec:q4-tree}). Possible explanations include reported household rather than personal income, or a high-paying job the features cannot capture. We cannot distinguish these from the data.
+  \item \textbf{Borderline cases (6 cases, $p \approx$ .499--.502).} Mostly married people working 40 hours. They sit in the most mixed region, matching the 65--71\%-pure married leaves of the small tree.
+\end{enumerate}
+
+\emph{Group error rates.} Errors concentrate where the base rate is near 0.5:
+\begin{itemize}
+  \item married (.252 vs .052 for unmarried)
+  \item age 45--55 (.218 vs .020 for 16--25)
+  \item more than 50 hours per week (.226 vs .057 for $\le$34)
+  \item Bachelors (.208) and Doctorate (.244) vs HS-grad (.137)
+  \item male (.179) vs female (.078)
+\end{itemize}
+Low-error groups are ones where almost everyone is $\le$50K, so the classification is easy, not necessarily well understood. Rows with missing values have fewer errors (.100 vs .149), which is consistent with their lower $>$50K rate (.127 vs .248, Section~\ref{sec:q1-audit}).
+
+\emph{Improvements, chosen without test labels:}
+\begin{itemize}
+  \item Tune the decision threshold on OOF predictions (a cost-sensitive operating point).
+  \item Add interaction features (married $\times$ education-num, age $\times$ hours) or move to a non-linear model, since the married and educated region is where the linear boundary fails.
+  \item Add explicit missing-value indicators.
+  \item Drop fnlwgt and one feature of each redundant pair.
+  \item Calibrate probabilities, given the extremely confident errors.
+\end{itemize}
 % HAM SAYILAR: LogReg val errors 1416 (FP 491, FN 925). error rate married .252 vs not .052;
 % age (16,25] .020 vs (45,55] .218; hours >50 .226 vs <=34 .057; Bachelors .208, Doctorate .244, HS-grad .137;
 % Male .179 vs Female .078. Confident FPs: married husbands, Exec/Prof, 60-90 h/week, some capital-gain 34-41k.
 % Confident FNs: age 22-27, Never-married, Own-child, capital-gain 0, p(>50K) < .01.
 
-\subsection{Cross-validation comparison (Q5a)}
+\subsection{Cross-validation comparison (Q5a)}\label{sec:q5-cv}
 \begin{table}[H]\centering\caption{Five-fold CV Macro-F1 and accuracy (mean, std) of the seven frozen candidates.}\wtbl{q5_cv_summary}\end{table}
 \begin{figure}[H]\centering\fig{.75\textwidth}{q5_cv_box.pdf}\caption{Per-fold Macro-F1.}\end{figure}
-\todo{Ortalama ve fold'lar arası varyasyonu yorumla.}
+% --- S19 ---
+GB is clearly ahead (.816 $\pm$ .006). Its lead over RF (.799) is about three fold standard deviations, and the paired analysis in Section~\ref{sec:q5-bootstrap} confirms it. RF, DT (.792), AdaBoost (.791), LogReg (.785), NB (.778) and kNN (.773) lie within about .025 of each other, and their fold-to-fold ranges overlap, so their ordering is not reliable from CV alone. The DT--LogReg order, for example, reverses on validation (.785 vs .787).
+
+Fold variability is lowest for DT (.003) and highest for kNN (.013) and LogReg (.009). kNN's local decisions are sensitive to which points fall into each fold. Fold scores are not independent. In 5-fold CV each training set covers 80\% of the data and any two of them share 60\%, which is 75\% of each training set. The fold standard deviations therefore underestimate the true uncertainty, and a naive $t$-test on them would be overconfident.
 % HAM SAYILAR CV F1 mean (std): GB .816 (.006), RF .799 (.006), DT .792 (.003), AdaBoost .791 (.004),
 % LogReg .785 (.009), NB .778 (.004), kNN .773 (.013).
 
-\subsection{Robustness (Q5b)}
+\subsection{Robustness (Q5b)}\label{sec:q5-robust}
 Scenario: Gaussian measurement noise on all numeric features, $x' = x + s\,\sigma_{\text{train}}\,z$,
 $z\sim\mathcal N(0,1)$ drawn once and shared by all models, clipped to the training range,
 severities $s\in\{0,0.1,0.25,0.5,1.0\}$. Additional scenario: feature values missing completely at
@@ -313,38 +537,114 @@ random at rates $\{0,0.1,0.2,0.4\}$ (same mask for all models).
 \begin{figure}[H]\centering\fig{\textwidth}{q5_robustness.pdf}
 \caption{Validation Macro-F1 vs.\ corruption severity.}\end{figure}
 \begin{table}[H]\centering\caption{Validation Macro-F1 under corruption.}\wtbl{q5_robustness}\end{table}
-\todo{Hangi modeller daha dayanıklı ve neden? Senaryo ne kadar gerçekçi?}
+% --- S20 ---
+\emph{Gaussian noise on numeric features ($s=0 \rightarrow 1.0$).} kNN (.770 $\rightarrow$ .745) and NB (.773 $\rightarrow$ .729) are most robust:
+\begin{itemize}
+  \item NB's bins absorb small perturbations, because a value only changes its effect if it crosses a bin edge.
+  \item kNN averages over 15 neighbours on scaled features.
+\end{itemize}
+The tree ensembles are most fragile: GB falls from .814 to .632 (already .765 at $s=.1$), RF to .641 and DT to .647. They rely on sharp thresholds learned on exact clean values, such as capital-gain $>$ 7,073. LogReg sits in the middle (.714).
+
+\emph{Missing values (rate $0 \rightarrow .4$).} NB is again most robust (.728). Imputed values fall into a common bin and each feature contributes independently, so losing one feature does not distort the others. LogReg degrades most (.655). Its prediction is a weighted sum dominated by a few strong features, and replacing them with the median or mode pushes everything toward the average.
+
+Robustness therefore ranks almost inversely to clean performance.
+
+\emph{How realistic the scenario is.} It is a synthetic stress test:
+\begin{itemize}
+  \item Noise and missingness are added only at prediction time, to models trained on clean data.
+  \item Missingness is completely random (MCAR), while real missingness is informative (Section~\ref{sec:q1-audit}: $>$50K rate .127 vs .248).
+  \item Noise of one full standard deviation is extreme for census variables, where real errors are rounding, top-coding or misreporting.
+\end{itemize}
+The ranking shows sensitivity to input corruption, but the absolute drops should not be read as expected deployment losses.
 % HAM SAYILAR noise s=0 -> 1.0 (val F1): kNN .770->.745, NB .773->.729, LogReg .787->.714, AdaBoost .792->.666,
 % DT .785->.647, RF .800->.641, GB .814->.632. GB already .765 at s=.1.
 % missing 0 -> .4: NB .773->.728, kNN .770->.700, RF .800->.675, DT .785->.665, AdaBoost .792->.665, GB .814->.662, LogReg .787->.655.
 
-\subsection{Paired bootstrap (Q5c)}
+\subsection{Paired bootstrap (Q5c)}\label{sec:q5-bootstrap}
 Sampling unit: an individual example (row), resampled with replacement and paired across the two
 models; $B=2000$ resamples; statistic: difference in Macro-F1; 95\% percentile interval.
 \begin{table}[H]\centering\caption{Paired bootstrap CIs on out-of-fold and validation predictions.}\wtbl{q5_bootstrap_compact}\end{table}
 \begin{figure}[H]\centering\fig{\textwidth}{q5_bootstrap.pdf}\caption{Bootstrap distributions of the Macro-F1 difference.}\end{figure}
-\todo{Güven aralığı neyi sonuçlandırmana izin veriyor, neyi vermiyor? Kendi cümlelerinle.}
+% --- S21 ---
+All 2,000 bootstrap differences are positive, and every interval excludes 0:
+\begin{itemize}
+  \item GB $-$ RF: OOF CI [.0137, .0211], validation CI [.0084, .0201].
+  \item GB $-$ LogReg: OOF CI [.0272, .0355], validation CI [.0203, .0338].
+\end{itemize}
+
+We can conclude that, on this dataset, this split and these fitted models, GB has a higher Macro-F1 than RF (by about .014--.017) and LogReg (by about .027--.031). Because the comparison is paired, sample-level noise shared by the models cancels out, and the result is not an artefact of which rows were drawn. OOF and validation agree.
+
+We cannot conclude:
+\begin{itemize}
+  \item That GB would win on another split, seed or dataset. Only rows are resampled and the models are fixed, so training randomness and the choice of split are not captured.
+  \item That the difference matters in practice. A gain of about .03 F1 may or may not justify GB's cost and opacity.
+  \item That GB should be selected. That depends on the other criteria (Section~\ref{sec:q5-select}).
+\end{itemize}
+OOF predictions also come from five different fold models, so they are not exact replicates of a single model. Validation has also been reused for many analyses, which makes these intervals slightly optimistic.
 % HAM SAYILAR: GB-RF: OOF diff .0172 CI [.0137,.0211]; val .0139 [.0084,.0201].
 % GB-LogReg: OOF .0311 [.0272,.0355]; val .0269 [.0203,.0338]. All 2000 bootstrap diffs > 0.
 % Note: OOF rows from 5 different fold models; val = one model trained on full train.
 
-\subsection{Limitations and threats to validity}
-\todo{Tüm çalışmanın sınırlılıklarını ve geçerlilik tehditlerini kendin yaz.}
+\subsection{Limitations and threats to validity}\label{sec:limitations}
+% --- S22 ---
+\begin{itemize}
+  \item \emph{External validity:} one dataset per task, from 1994 and 1990 census data. The findings may not transfer to other populations or to today.
+  \item \emph{Split and seed:} a single split and seed (42). Rankings among close models (Section~\ref{sec:q5-cv}) could change with another split, and no repeated CV over seeds was run.
+  \item \emph{Duplicates:} only exact duplicates were removed. Near-duplicates may remain across the splits and inflate all scores slightly.
+  \item \emph{Grid boundaries:} the best GB and AdaBoost (400 estimators), RF (50 trees) and NB (20 bins) all sit at grid boundaries. Some models may be slightly under-tuned, which could favour or disadvantage particular models in the comparison.
+  \item \emph{Validation reuse:} the validation set informed many analyses (imbalance, error analysis, robustness, boosting curves), which introduces mild optimistic bias.
+  \item \emph{Fixed 0.5 threshold:} threshold tuning could change both F1 values and model rankings, especially for the class-weighted variants.
+  \item \emph{Synthetic robustness scenario:} MCAR missingness and Gaussian noise at prediction time only (Section~\ref{sec:q5-robust}).
+  \item \emph{Timing:} prediction and training times come from single measurements on one machine and are noisy.
+  \item \emph{Subjective scores:} the interpretability and simplicity scores and the criterion weights are judgement calls. DT's interpretability score of 4 is debatable given its 60 leaves. Section~\ref{sec:q5-select} assesses how much the outcome depends on these choices.
+  \item \emph{No fairness evaluation} despite the protected attributes (Section~\ref{sec:datasets}).
+\end{itemize}
 
 % ==========================================================================================
-\section{Final Model-Selection Rationale and Test-Set Evaluation (Q5d, Q5e)}
+\section{Final Model-Selection Rationale and Test-Set Evaluation (Q5d, Q5e)}\label{sec:q5-select}\label{sec:q5-test}
 \begin{table}[H]\centering\caption{Multi-criteria table, raw criteria (robustness = mean validation Macro-F1 over noise severities $s>0$ divided by clean Macro-F1; times in seconds).}
 \wtbl{q5_multicriteria_raw}\end{table}
 \begin{table}[H]\centering\caption{Min--max normalised criteria (1 = best; costs on log scale) and weighted score with the base weights.}
 \wtbl{q5_multicriteria_norm}\end{table}
 Base weights: performance 0.40, robustness 0.20, interpretability 0.15, inference cost 0.10,
 implementation simplicity 0.10, training cost 0.05.
-\todo{Ağırlıkları ve 1--5 yorumlanabilirlik/sadelik puanlarını GEREKÇELENDİR (senin kararın).}
+% --- S23 ---
+The weights reflect a deployment where accuracy matters most but decisions about people must be explainable and dependable:
+\begin{itemize}
+  \item \textbf{Performance (.40):} the primary goal.
+  \item \textbf{Robustness (.20):} real inputs contain noise and missing values.
+  \item \textbf{Interpretability (.15):} income predictions about individuals involve sensitive attributes and must be auditable.
+  \item \textbf{Prediction cost (.10):} matters for repeated use.
+  \item \textbf{Simplicity (.10):} affects maintenance and the risk of errors.
+  \item \textbf{Training cost (.05):} a one-off expense, and every model trains in under 20\,s.
+\end{itemize}
+
+Interpretability (1--5):
+\begin{itemize}
+  \item LogReg 5: one coefficient per feature, globally readable.
+  \item NB 4: per-feature log-probability contributions are additive and inspectable.
+  \item DT 4: individual paths are fully readable, but with 60 leaves the tree is not readable at a glance. A 3 is also defensible, and the sensitivity analysis below covers this.
+  \item kNN 2: a prediction is explained only by pointing to its neighbours.
+  \item RF and AdaBoost 2: only post-hoc importance.
+  \item GB 1: hundreds of sequential trees, with importance that is unstable across methods (Section~\ref{sec:q4-importance}).
+\end{itemize}
+
+Simplicity (1--5) reflects pipeline complexity and the number of hyperparameters:
+\begin{itemize}
+  \item LogReg and DT 5: one main hyperparameter family and standard preprocessing.
+  \item kNN and RF 4: few, intuitive hyperparameters.
+  \item NB, AdaBoost and GB 3: a binning design, or tightly coupled learning rate and estimator count.
+\end{itemize}
+
+With these inputs LogReg has the highest base score (.663), ahead of DT (.612), with NB, RF and GB far behind (about .48).
 % HAM SAYILAR base score: LogReg .663, DT .612, NB .487, RF .481, GB .480, AdaBoost .363, kNN .338.
 % robust_retained (mean F1 over s>0 / clean): kNN .992, NB .983, LogReg .971, AdaBoost .936, DT .919, RF .915, GB .875.
 \begin{table}[H]\centering\caption{Sensitivity: weighted score under alternative weight schemes.}\wtbl{q5_sensitivity}\end{table}
 \begin{table}[H]\centering\caption{Win share under 5000 random weight vectors (uniform Dirichlet; base weights $\pm50\%$).}\tbl{q5_sensitivity_random}\end{table}
-\todo{Seçilen model ağırlıklar değişince değişiyor mu? Seçim ne kadar sağlam?}
+% --- S24 ---
+LogReg wins under 5 of 7 predefined weighting schemes: base, equal, robustness-heavy, interpretability-heavy and cost-heavy. GB wins only when performance dominates (performance-only and performance-heavy). Under 5,000 random weight vectors, LogReg wins 82.1\% of the time (DT 11.9\%, NB 3.0\%, GB 2.5\%, kNN 0.4\%). With each base weight perturbed by $\pm$50\%, LogReg wins 91.6\% (GB 4.4\%, DT 4.0\%).
+
+The choice is therefore robust for any stakeholder who gives non-trivial weight to interpretability, cost or robustness. It changes only if raw predictive performance is essentially the sole criterion. Selecting LogReg explicitly accepts a lower CV F1 than GB (.785 vs .816, about .03) in exchange for transparency and low cost.
 % HAM SAYILAR winners: base/equal/robustness/interpretability/cost -> LogReg; performance_only & performance_heavy -> GB.
 % Dirichlet 5000: LogReg 82.1%, DT 11.9%, NB 3.0%, GB 2.5%, kNN 0.4%. base +-50%: LogReg 91.6%, GB 4.4%, DT 4.0%.
 
@@ -352,7 +652,19 @@ implementation simplicity 0.10, training cost 0.05.
 base weights) were written to \texttt{q5\_frozen\_rule.json} before the test split was used.
 All frozen candidates were then evaluated once on the 9{,}758 test rows.
 \begin{table}[H]\centering\caption{Single final test evaluation of all frozen candidates.}\wtbl{q5_test_results}\end{table}
-\todo{Test sonuçlarını raporla: seçilen model, test Macro-F1 ve 95\% bootstrap CI (q5\_summary.json); test ile CV/validation tutarlı mı? Test sonucuna göre hiçbir şey değiştirilmediğini belirt.}
+% --- S25 ---
+The selected LogReg scores on the test set:
+\begin{itemize}
+  \item F1 .779 (95\% CI [.770, .790])
+  \item accuracy .850
+  \item ROC-AUC .903, PR-AUC .757
+  \item $>$50K recall .595
+\end{itemize}
+These match its CV (.785) and validation (.787) results closely. The small drop is within the CI and is expected after selection on CV and validation. The class-wise pattern also matches validation ($>$50K recall .595 vs .604).
+
+The other models' test F1 are GB .808 (accuracy .868, ROC-AUC .924), RF .795, AdaBoost .781, NB .777, DT .776 and kNN .769. GB stays first, RF second and kNN last, as in CV. The middle group reorders: DT falls from third in CV to sixth on test, and AdaBoost, LogReg and NB each move up one place. This is consistent with the CV analysis (Section~\ref{sec:q5-cv}), where these models were separated by less than their fold variability. The GB--LogReg test gap (.028) matches the validation (.027) and OOF (.031) gaps (Section~\ref{sec:q5-bootstrap}). There is no sign of overfitting to the validation set.
+
+The selection rule was written to disk at 17:39:46, before the single test evaluation at 17:40:01. This shows the test set played no role in the choice.
 % HAM SAYILAR selected LogReg: test F1 .779 CI95 [.770,.790], acc .850, ROC-AUC .903, PR-AUC .757, rec>50K .595 (val .787, CV .785).
 % others test F1: GB .808, RF .795, AdaBoost .781, NB .777, DT .776, kNN .769. GB acc .868 ROC .924.
 
@@ -378,12 +690,8 @@ for $k$-NN; a second out-of-memory error in the Q5 cross-validation (five parall
 you ran closed my applications'', ``read the downloaded PDF and the instructions again and collect
 the information needed to write the report'', ``run Q5'', ``compile the LaTeX''.
 
-\textbf{Not done by the LLM.} The scientific interpretation and discussion in this report, the
-design justifications, the error-pattern categorisation, the failure-mode and limitation analysis,
-and the justification of the multi-criteria weights were written by the author. All reported numbers
-are produced by the scripts; no result was typed or edited by hand.
+\todo{BU PARAGRAF ARTIK DOĞRU DEĞİL, KENDİN YAZ: Rapordaki yorum ve tartışma metinleri (Bölüm 1--7) bir LLM ile yazıldı/düzeltildi. Hangi aracı (ad, model), hangi bölümler için ve hangi promptlarla kullandığını dürüstçe beyan et. Sayıların script çıktılarından geldiğini ve tüm içeriğin sorumluluğunu aldığını belirt.}
 
-% ==========================================================================================
 \section{References and Reproducibility Appendix}
 \begin{itemize}
 \item B.~Becker and R.~Kohavi. Adult. UCI Machine Learning Repository, 1996. \url{https://doi.org/10.24432/C5XW20}
